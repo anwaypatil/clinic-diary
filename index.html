@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f4f6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Clinic Diary</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #fff; --ink: #1f2630; --muted: #6a7380; --line: #e2e5ea;
+    --brand: #2f4f6b; --brand-soft: #e6edf4; --warn: #a8661c; --warn-soft: #fdf1e2; --ok: #2f7d4f; --bad: #a33b3b; --bad-soft: #f8e7e7;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Noto Sans", Arial, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 14px 110px; }
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff;
+    padding: calc(12px + env(safe-area-inset-top)) 14px 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  header.top h1 { margin: 0; font-size: 19px; font-weight: 650; }
+  header.top .sub { font-size: 13px; opacity: .8; }
+  .hbtn { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 999px; padding: 5px 11px; cursor: pointer; font-size: 14px; white-space: nowrap; }
+  .hbtn.on { background: #fff; color: var(--brand); }
+  .demo { background: var(--warn-soft); color: #7a4b12; font-size: 13px; padding: 8px 12px; border-radius: 10px; margin: 12px 0 0; }
+
+  .daybar { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 10px; gap: 8px; }
+  .daybar b { font-size: 17px; }
+  .iconbtn { border: 1px solid var(--line); background: var(--card); border-radius: 10px; width: 42px; height: 42px; font-size: 18px; cursor: pointer; }
+  .chips { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .chip.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .counts { display: flex; gap: 8px; margin-bottom: 12px; }
+  .count { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+  .count b { display: block; font-size: 20px; }
+  .count span { font-size: 12px; color: var(--muted); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .appt { display: grid; grid-template-columns: 58px 1fr; gap: 10px; }
+  .appt .time { font-weight: 650; color: var(--brand); font-size: 15px; padding-top: 2px; }
+  .name { font-weight: 650; font-size: 17px; cursor: pointer; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 9px; border-radius: 999px; margin: 6px 4px 0 0; }
+  .s-booked { background: #eef0f3; color: var(--muted); }
+  .s-waiting { background: var(--warn-soft); color: var(--warn); }
+  .s-in { background: var(--brand-soft); color: var(--brand); }
+  .s-done { background: #e6f3ea; color: var(--ok); }
+  .s-noshow { background: var(--bad-soft); color: var(--bad); }
+  .t-new { background: #efe8f7; color: #5b3c8a; }
+  .t-follow { background: #eef0f3; color: var(--muted); }
+  .t-therapy { background: #e4f2f1; color: #24675f; }
+  .r-high { background: var(--bad-soft); color: var(--bad); }
+  .r-watch { background: var(--warn-soft); color: var(--warn); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .btn { border: 1px solid var(--brand); background: var(--brand); color: #fff; border-radius: 10px; padding: 9px 14px; cursor: pointer; font-size: 15px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+  .btn.wa { background: #1f8f4e; border-color: #1f8f4e; }
+  .btn.small { padding: 6px 11px; font-size: 14px; }
+  .btn.full { width: 100%; justify-content: center; }
+
+  .callbox { border-color: #efcfcf; }
+  .callbox h3 { margin: 0 0 4px; font-size: 16px; }
+  .callrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .callrow:first-of-type { border-top: none; }
+
+  .search { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card); margin: 14px 0 10px; }
+  .prow { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
+  .empty { text-align: center; color: var(--muted); padding: 34px 10px; }
+
+  nav.bottom { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    display: flex; justify-content: space-around; padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); z-index: 6; }
+  nav.bottom button { background: none; border: none; padding: 6px 10px; font-size: 13px; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 76px; }
+  nav.bottom button .ic { font-size: 20px; }
+  nav.bottom button.on { color: var(--brand); font-weight: 650; }
+  .fab { position: fixed; right: 18px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 6; border: none; background: var(--brand); color: #fff;
+    border-radius: 999px; padding: 14px 20px; font-size: 16px; font-weight: 650; box-shadow: 0 6px 18px rgba(47,79,107,.35); cursor: pointer; }
+
+  .scrim { position: fixed; inset: 0; background: rgba(15,20,28,.4); display: none; z-index: 10; }
+  .scrim.on { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 93vh; overflow-y: auto; background: var(--bg); z-index: 11;
+    border-radius: 18px 18px 0 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .22s ease; visibility: hidden; }
+  .sheet.on { transform: none; visibility: visible; }
+  @media (min-width: 700px) { .sheet { left: 50%; width: 620px; margin-left: -310px; } }
+  .sheet h2 { margin: 0; font-size: 20px; }
+  .shead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+  label.f { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 5px; }
+  input[type=text], input[type=tel], input[type=number], input[type=date], input[type=time], select, textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: #fff; }
+  textarea { min-height: 76px; resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg label { flex: 1; min-width: 90px; text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 9px 6px; background: #fff; cursor: pointer; font-size: 15px; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+  .pick { max-height: 220px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-top: 6px; }
+  .pick div { padding: 10px 12px; border-top: 1px solid var(--line); cursor: pointer; }
+  .pick div:first-child { border-top: none; }
+  .banner { border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
+  .b-alert { background: var(--warn-soft); }
+  .b-high { background: var(--bad-soft); color: #7d2626; }
+  .b-watch { background: var(--warn-soft); color: #6d4512; }
+  .visit { border-left: 3px solid var(--brand-soft); padding: 2px 0 2px 12px; margin: 14px 0; }
+  .visit b { font-size: 14px; }
+  .kv { font-size: 15px; margin-top: 3px; }
+  .kv span { color: var(--muted); }
+  .medlist { margin: 0; padding: 0; list-style: none; }
+  .medlist li { padding: 7px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .medlist li:first-child { border-top: none; }
+  .chg { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 6px; margin: 4px 4px 0 0; }
+  .c-start { background: #e6f3ea; color: var(--ok); }
+  .c-stop { background: var(--bad-soft); color: var(--bad); }
+  .c-change { background: var(--brand-soft); color: var(--brand); }
+  .medrow { display: grid; grid-template-columns: 1.6fr 1fr 1fr 34px; gap: 6px; margin-bottom: 6px; }
+  .medrow input { padding: 9px 8px; font-size: 15px; }
+  .medrow button { border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; color: var(--muted); }
+  table.scores { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.scores th, table.scores td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  table.scores th { color: var(--muted); font-weight: 500; }
+  .sev { font-size: 12px; color: var(--muted); }
+  .toast { position: fixed; left: 50%; bottom: calc(140px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff;
+    padding: 9px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; z-index: 20; pointer-events: none; white-space: nowrap; }
+  .toast.on { opacity: 1; }
+  h3.sec { font-size: 16px; margin: 20px 0 8px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 15px; }
+  .switch input { width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div style="min-width:0"><h1 id="clinicName"></h1><div class="sub" id="todayLabel"></div></div>
+  <div style="display:flex;gap:6px">
+    <button class="hbtn" id="privBtn"></button>
+    <button class="hbtn" id="langBtn"></button>
+  </div>
+</header>
+<div class="wrap">
+  <div id="demoNote"></div>
+  <main id="view"></main>
+</div>
+<button class="fab" id="fab"></button>
+<nav class="bottom" id="nav">
+  <button data-v="today" class="on"><span class="ic">📋</span><span data-t="navToday"></span></button>
+  <button data-v="patients"><span class="ic">👥</span><span data-t="navPatients"></span></button>
+  <button data-v="settings"><span class="ic">⚙️</span><span data-t="navSettings"></span></button>
+</nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= language ================= */
+const T = {
+  en: {
+    navToday: "Today", navPatients: "Patients", navSettings: "Settings", fab: "+ Appointment", langBtn: "मराठी",
+    privOn: "🙈 Names hidden", privOff: "👁 Hide names",
+    demo: "Demo with made-up patients. Nothing here is real.",
+    booked: "Booked", waiting: "Waiting", in: "With doctor", done: "Done", noshow: "Missed",
+    arrived: "Arrived", start: "Call in", finish: "Done", markNoShow: "Missed", undo: "Undo",
+    remind: "Remind", call: "Call", callFamily: "Call family", addNote: "Add visit note", reminded: "Reminded",
+    noAppts: "No appointments for this day.", walkin: "Walk-in", total: "Total", allDocs: "All",
+    new: "New consultation", follow: "Follow-up", therapy: "Therapy session",
+    needsCall: "Needs a call", needsCallSub: "Missed visits and overdue follow-ups with nothing booked",
+    missedOn: "Missed visit", overdueOn: "Follow-up was due",
+    risk_high: "High risk", risk_watch: "Watch", risk_: "None", risk: "Risk", riskNote: "Risk note",
+    search: "Search name, phone or village", noPatients: "No patients found.", newPatient: "+ New patient",
+    newAppt: "New appointment", patient: "Patient", searchPatient: "Type name or phone", orNew: "Or add a new patient",
+    date: "Date", time: "Time", timeHint: "Leave empty for walk-in", reason: "Note (optional)", type: "Visit type", doctor: "Doctor",
+    save: "Save", close: "Close",
+    name: "Name", phone: "Mobile number", age: "Age", sex: "Sex", male: "Male", female: "Female", other: "Other",
+    village: "Village / area", diagnosis: "Working diagnosis", alerts: "Medical alerts (allergies, other illnesses)",
+    contact: "Family contact", contactName: "Name", relation: "Relation", contactPhone: "Mobile",
+    remindTo: "Send reminders to", toPatient: "Patient", toContact: "Family contact",
+    curMeds: "Current medicines", noMeds: "No medicines recorded.", scores: "Scores",
+    visits: "Visits", upcoming: "Upcoming", noVisits: "No visits recorded yet.", book: "Book", edit: "Edit",
+    informant: "Came with / informant", concerns: "Concerns / progress", mse: "Mental status / observations",
+    adherence: "Taking medicines", adh_regular: "Regularly", adh_missed: "Missed some", adh_stopped: "Stopped",
+    sideEffects: "Side effects", medicines: "Medicines", medName: "Medicine", dose: "Dose", freq: "Timing (1-0-1)", addMed: "+ Add medicine",
+    plan: "Plan / advice", followUp: "Next visit", followUpBook: "Also book the next visit", visitNote: "Visit note",
+    w1: "1 week", w2: "2 weeks", m1: "1 month", m3: "3 months",
+    started: "Started", stopped: "Stopped", changed: "Changed",
+    clinic: "Clinic name", doctors: "Doctors", defaultLang: "Reminder language", incClinic: "Mention clinic name in reminders",
+    incClinicHint: "Off keeps reminders neutral, in case someone else sees the patient's phone.",
+    privacy: "Privacy", data: "Data", exportBtn: "Download backup", resetDemo: "Reset demo data",
+    pickPatient: "Please choose or add a patient.", needName: "Please enter a name.", saved: "Saved",
+    years: "yrs", lastVisit: "Last visit", never: "never", today: "Today", tomorrow: "Tomorrow", yesterday: "Yesterday",
+    sev: { min: "minimal", mild: "mild", mod: "moderate", modsev: "moderately severe", sev: "severe" },
+    nextVisitReason: "Follow-up",
+  },
+  mr: {
+    navToday: "आज", navPatients: "रुग्ण", navSettings: "सेटिंग्ज", fab: "+ अपॉइंटमेंट", langBtn: "English",
+    privOn: "🙈 नावे लपवली", privOff: "👁 नावे लपवा",
+    demo: "नमुना माहिती – हे रुग्ण खरे नाहीत.",
+    booked: "बुक", waiting: "प्रतीक्षेत", in: "डॉक्टरांकडे", done: "झाले", noshow: "आले नाहीत",
+    arrived: "आले", start: "आत बोलवा", finish: "झाले", markNoShow: "आले नाहीत", undo: "मागे घ्या",
+    remind: "आठवण", call: "फोन", callFamily: "कुटुंबाला फोन", addNote: "तपासणी नोंद", reminded: "आठवण पाठवली",
+    noAppts: "या दिवशी अपॉइंटमेंट नाहीत.", walkin: "थेट आलेले", total: "एकूण", allDocs: "सर्व",
+    new: "नवीन तपासणी", follow: "फॉलो-अप", therapy: "समुपदेशन सत्र",
+    needsCall: "फोन करायला हवा", needsCallSub: "चुकलेल्या भेटी आणि राहिलेले फॉलो-अप, ज्यांची पुढील अपॉइंटमेंट नाही",
+    missedOn: "भेट चुकली", overdueOn: "फॉलो-अप होता",
+    risk_high: "जास्त जोखीम", risk_watch: "लक्ष ठेवा", risk_: "नाही", risk: "जोखीम", riskNote: "जोखीम नोंद",
+    search: "नाव, फोन किंवा गाव शोधा", noPatients: "रुग्ण सापडले नाहीत.", newPatient: "+ नवीन रुग्ण",
+    newAppt: "नवीन अपॉइंटमेंट", patient: "रुग्ण", searchPatient: "नाव किंवा फोन टाइप करा", orNew: "किंवा नवीन रुग्ण जोडा",
+    date: "तारीख", time: "वेळ", timeHint: "थेट आलेल्यांसाठी रिकामे ठेवा", reason: "टीप (ऐच्छिक)", type: "भेटीचा प्रकार", doctor: "डॉक्टर",
+    save: "जतन करा", close: "बंद",
+    name: "नाव", phone: "मोबाईल नंबर", age: "वय", sex: "लिंग", male: "पुरुष", female: "स्त्री", other: "इतर",
+    village: "गाव / भाग", diagnosis: "निदान", alerts: "वैद्यकीय सूचना (ॲलर्जी, इतर आजार)",
+    contact: "कुटुंबातील संपर्क", contactName: "नाव", relation: "नाते", contactPhone: "मोबाईल",
+    remindTo: "आठवण कोणाला पाठवायची", toPatient: "रुग्ण", toContact: "कुटुंबीय",
+    curMeds: "सध्याची औषधे", noMeds: "औषधांची नोंद नाही.", scores: "स्कोअर",
+    visits: "तपासण्या", upcoming: "पुढील अपॉइंटमेंट", noVisits: "अजून तपासणी नोंद नाही.", book: "बुक करा", edit: "बदला",
+    informant: "सोबत आलेले", concerns: "तक्रारी / प्रगती", mse: "मानसिक स्थिती / निरीक्षणे",
+    adherence: "औषधे घेतात का", adh_regular: "नियमित", adh_missed: "काही चुकली", adh_stopped: "बंद केली",
+    sideEffects: "दुष्परिणाम", medicines: "औषधे", medName: "औषध", dose: "डोस", freq: "वेळ (1-0-1)", addMed: "+ औषध जोडा",
+    plan: "पुढील योजना / सल्ला", followUp: "पुढील भेट", followUpBook: "पुढील भेटीची अपॉइंटमेंटही बुक करा", visitNote: "तपासणी नोंद",
+    w1: "1 आठवडा", w2: "2 आठवडे", m1: "1 महिना", m3: "3 महिने",
+    started: "सुरू", stopped: "बंद", changed: "बदल",
+    clinic: "दवाखान्याचे नाव", doctors: "डॉक्टर", defaultLang: "आठवण संदेशाची भाषा", incClinic: "आठवण संदेशात दवाखान्याचे नाव",
+    incClinicHint: "बंद ठेवल्यास संदेश साधा राहतो – रुग्णाचा फोन दुसऱ्याने पाहिला तरी काही कळत नाही.",
+    privacy: "गोपनीयता", data: "माहिती", exportBtn: "बॅकअप डाउनलोड करा", resetDemo: "नमुना माहिती पुन्हा सुरू करा",
+    pickPatient: "कृपया रुग्ण निवडा किंवा जोडा.", needName: "कृपया नाव लिहा.", saved: "जतन झाले",
+    years: "वर्षे", lastVisit: "शेवटची भेट", never: "नाही", today: "आज", tomorrow: "उद्या", yesterday: "काल",
+    sev: { min: "किमान", mild: "सौम्य", mod: "मध्यम", modsev: "मध्यम-तीव्र", sev: "तीव्र" },
+    nextVisitReason: "फॉलो-अप",
+  },
+};
+const t = k => (T[state.settings.lang] || T.en)[k] ?? T.en[k] ?? k;
+
+/* Reminder text stays neutral: no clinic type, no reason for the visit. */
+function reminderText(a, p) {
+  const s = state.settings, L = s.remindLang || "mr";
+  const doc = s.doctors[a.doctor || 0] || s.doctors[0];
+  const toFamily = p.remindTo === "contact" && p.contactPhone;
+  const who = toFamily ? (p.contactName || "") : p.name;
+  const clinicEn = s.includeClinic ? ` at ${s.clinic}` : "";
+  const clinicMr = s.includeClinic ? `${s.clinic} येथे ` : "";
+  const when = fmtDate(a.date, L);
+  if (L === "mr") {
+    const timeMr = a.time ? ` ${fmtTime(a.time)} वाजता` : "";
+    return toFamily
+      ? `नमस्कार ${who}, ${p.name} यांची ${clinicMr}${doc} यांच्याकडे ${when} रोजी${timeMr} अपॉइंटमेंट आहे. बदल हवा असल्यास कृपया कळवा.`
+      : `नमस्कार ${who}, ${clinicMr}${doc} यांच्याकडे ${when} रोजी${timeMr} तुमची अपॉइंटमेंट आहे. बदल हवा असल्यास कृपया कळवा.`;
+  }
+  const timeEn = a.time ? ` at ${fmtTime(a.time)}` : "";
+  return toFamily
+    ? `Namaste ${who}, a reminder that ${p.name} has an appointment with ${doc}${clinicEn} on ${when}${timeEn}. Please reply if it needs to change.`
+    : `Namaste ${who}, a reminder of your appointment with ${doc}${clinicEn} on ${when}${timeEn}. Please reply if it needs to change.`;
+}
+
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DAY = 86400000;
+const iso = d => { const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const todayISO = () => iso(new Date());
+const addDays = (s, n) => iso(new Date(new Date(s + "T00:00:00").getTime() + n * DAY));
+const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / DAY);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const loc = l => (l === "mr" ? "mr-IN" : "en-IN");
+function fmtDate(s, l = state.settings.lang) { return s ? new Date(s + "T00:00:00").toLocaleDateString(loc(l), { weekday: "short", day: "numeric", month: "short" }) : "—"; }
+function fmtTime(s) { if (!s) return ""; const [h, m] = s.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; }
+function dayName(s) { const d = daysBetween(todayISO(), s); return d === 0 ? t("today") : d === 1 ? t("tomorrow") : d === -1 ? t("yesterday") : fmtDate(s); }
+function toast(m) { const e = $("#toast"); e.textContent = m; e.classList.add("on"); clearTimeout(toast.x); toast.x = setTimeout(() => e.classList.remove("on"), 1700); }
+function waNumber(p) { let d = String(p || "").replace(/\D/g, ""); if (d.length === 10) d = "91" + d; if (d.length === 11 && d[0] === "0") d = "91" + d.slice(1); return d; }
+const initials = n => String(n || "").trim().split(/\s+/).map(w => w[0] ? w[0].toUpperCase() + "." : "").join(" ");
+const shown = p => state.settings.privacy ? initials(p.name) : p.name;
+const ageLine = p => p.age ? `${p.age} ${t("years")}` : "";
+function phqSev(v) { if (v === "" || v == null) return ""; v = +v; const s = t("sev"); return v <= 4 ? s.min : v <= 9 ? s.mild : v <= 14 ? s.mod : v <= 19 ? s.modsev : s.sev; }
+function gadSev(v) { if (v === "" || v == null) return ""; v = +v; const s = t("sev"); return v <= 4 ? s.min : v <= 9 ? s.mild : v <= 14 ? s.mod : s.sev; }
+
+/* ================= data (local for the demo; replaced by a private synced database for real use) ================= */
+const KEY = "clinicdiary.psych.v1";
+let state;
+const store = {
+  load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return demoData(); },
+  save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} },
+};
+function demoData() {
+  const d = todayISO();
+  const P = o => ({ id: uid(), phone: "", age: "", sex: "", village: "", diagnosis: "", alerts: "", contactName: "", relation: "", contactPhone: "", remindTo: "patient", risk: "", riskNote: "", ...o });
+  const ps = [
+    P({ name: "Sunita Kale", phone: "9800000001", age: 42, sex: "F", village: "Ausa Road", diagnosis: "Depression, moderate", alerts: "Hypothyroid, on thyroxine", contactName: "Rajesh Kale", relation: "Husband", contactPhone: "9800000011" }),
+    P({ name: "Ramesh Jadhav", phone: "9800000002", age: 58, sex: "M", village: "Nilanga", diagnosis: "Bipolar disorder", alerts: "Serum lithium due every 3 months", contactName: "Amit Jadhav", relation: "Son", contactPhone: "9800000012", remindTo: "contact", risk: "watch", riskNote: "Relapsed last year after stopping lithium. Son manages medicines." }),
+    P({ name: "Pooja Shinde", phone: "9800000003", age: 19, sex: "F", village: "Shivaji Nagar", diagnosis: "Generalised anxiety", contactName: "Kavita Shinde", relation: "Mother", contactPhone: "9800000013" }),
+    P({ name: "Meena Pawar", phone: "9800000004", age: 35, sex: "F", village: "Renapur", diagnosis: "Severe depression", contactName: "Sanjay Pawar", relation: "Husband", contactPhone: "9800000014", remindTo: "contact", risk: "high", riskNote: "Recent suicidal thoughts. Weekly review, husband informed and supervising medicines." }),
+    P({ name: "Ganesh Bhosale", phone: "9800000005", age: 45, sex: "M", village: "MIDC Area", contactName: "Sheela Bhosale", relation: "Wife", contactPhone: "9800000015" }),
+    P({ name: "Lata Deshmukh", phone: "9800000006", age: 70, sex: "F", village: "Gandhi Chowk", diagnosis: "Insomnia, mild memory complaints", alerts: "High BP, on amlodipine", contactName: "Sneha Deshmukh", relation: "Daughter", contactPhone: "9800000016", remindTo: "contact" }),
+    P({ name: "Vikas More", phone: "9800000007", age: 27, sex: "M", village: "Udgir", diagnosis: "OCD" }),
+    P({ name: "Arjun Kulkarni", phone: "9800000008", age: 24, sex: "M", village: "Station Road" }),
+  ];
+  const A = (pi, date, time, type, status = "booked", doctor = 0, reason = "") => ({ id: uid(), patientId: ps[pi].id, date, time, type, status, doctor, reason, remindedAt: "" });
+  const M = (name, dose, freq) => ({ name, dose, freq });
+  const V = (pi, date, o) => ({ id: uid(), patientId: ps[pi].id, date, type: "follow", informant: "", concerns: "", mse: "", adherence: "", sideEffects: "", phq9: "", gad7: "", meds: [], plan: "", followUp: "", ...o });
+  return {
+    demo: true,
+    settings: { clinic: "Patil Clinic", doctors: ["Dr. S. Patil", "Dr. M. Patil"], lang: "en", remindLang: "mr", includeClinic: false, privacy: false },
+    patients: ps,
+    appointments: [
+      A(0, d, "10:00", "follow", "done", 0), A(1, d, "10:30", "follow", "in", 1), A(2, d, "11:00", "follow", "waiting", 0),
+      A(7, d, "11:30", "new", "booked", 0, "Sleep problems, low mood"), A(4, d, "", "new", "waiting", 1, "Brought by wife"),
+      A(6, addDays(d, 1), "10:00", "therapy", "booked", 1), A(0, addDays(d, 28), "10:00", "follow", "booked", 0),
+      A(3, addDays(d, -3), "11:00", "follow", "noshow", 0),
+    ],
+    visits: [
+      V(0, addDays(d, -56), { type: "new", informant: "Husband", concerns: "Low mood for 4 months, poor sleep, stopped going to work.", mse: "Sad affect, slowed speech, no psychotic features.", phq9: 19, meds: [M("Sertraline", "25 mg", "1-0-0")], plan: "Start sertraline. Daily walk. Review in 4 weeks.", followUp: addDays(d, -28) }),
+      V(0, addDays(d, -28), { concerns: "Sleep a little better. Still low most days.", adherence: "regular", sideEffects: "Mild nausea first week", phq9: 16, meds: [M("Sertraline", "50 mg", "1-0-0")], plan: "Increase sertraline to 50 mg.", followUp: d }),
+      V(0, d, { concerns: "Mood improving, back at work part-time. Low energy in mornings.", adherence: "regular", phq9: 11, meds: [M("Sertraline", "50 mg", "1-0-0")], plan: "Continue same dose.", followUp: addDays(d, 28) }),
+      V(1, addDays(d, -28), { informant: "Son", concerns: "Stable, no mood episodes.", adherence: "regular", sideEffects: "Mild hand tremor", meds: [M("Lithium", "400 mg", "1-0-1"), M("Olanzapine", "5 mg", "0-0-1")], plan: "Serum lithium before next visit.", followUp: d }),
+      V(2, addDays(d, -14), { type: "new", informant: "Mother", concerns: "Constant worry about exams, palpitations, can't sleep.", gad7: 15, meds: [M("Escitalopram", "5 mg", "0-0-1")], plan: "Start escitalopram. Breathing exercises. Counselling referral.", followUp: d }),
+      V(3, addDays(d, -10), { informant: "Husband", concerns: "Feeling hopeless, thoughts of not wanting to live.", mse: "Depressed affect, passive death wishes, no plan.", adherence: "regular", phq9: 21, meds: [M("Fluoxetine", "20 mg", "1-0-0"), M("Clonazepam", "0.25 mg", "0-0-1")], plan: "Weekly review. Husband to keep medicines. Safety plan discussed.", followUp: addDays(d, -3) }),
+      V(5, addDays(d, -45), { informant: "Daughter", concerns: "Sleeping 3–4 hours a night. Forgets names sometimes.", adherence: "regular", meds: [M("Mirtazapine", "7.5 mg", "0-0-1")], plan: "Sleep hygiene. Memory screening next visit.", followUp: addDays(d, -10) }),
+      V(6, addDays(d, -21), { type: "therapy", concerns: "Checking rituals down to about an hour a day. ERP homework going well.", adherence: "regular", meds: [M("Fluvoxamine", "100 mg", "0-0-1")], plan: "Continue ERP. Next session in 3 weeks.", followUp: addDays(d, 1) }),
+    ],
+  };
+}
+const pById = id => state.patients.find(p => p.id === id);
+const visitsOf = id => state.visits.filter(v => v.patientId === id).sort((a, b) => a.date.localeCompare(b.date));
+const lastVisit = id => visitsOf(id).pop();
+const currentMeds = id => [...visitsOf(id)].reverse().find(v => v.meds && v.meds.length)?.meds || [];
+
+function medChanges(prev, cur) {
+  const k = m => m.name.trim().toLowerCase();
+  const pm = new Map(prev.map(m => [k(m), m])), cm = new Map(cur.map(m => [k(m), m]));
+  const out = [];
+  cur.forEach(m => { const p = pm.get(k(m)); if (!p) out.push(["start", m]); else if (p.dose !== m.dose || p.freq !== m.freq) out.push(["change", m, p]); });
+  prev.forEach(m => { if (!cm.has(k(m))) out.push(["stop", m]); });
+  return out;
+}
+
+/* ================= shell ================= */
+let view = "today", day = todayISO(), pq = "", docFilter = -1;
+function applyStatic() {
+  document.documentElement.lang = state.settings.lang === "mr" ? "mr" : "en";
+  $("#clinicName").textContent = state.settings.clinic;
+  $("#todayLabel").textContent = fmtDate(todayISO());
+  $("#langBtn").textContent = t("langBtn");
+  $("#privBtn").textContent = state.settings.privacy ? t("privOn") : t("privOff");
+  $("#privBtn").classList.toggle("on", !!state.settings.privacy);
+  $("#fab").textContent = t("fab");
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
+  $("#demoNote").innerHTML = state.demo ? `<div class="demo">${esc(t("demo"))}</div>` : "";
+}
+function render() {
+  applyStatic();
+  $("#view").innerHTML = { today: vToday, patients: vPatients, settings: vSettings }[view]();
+  $("#fab").style.display = view === "settings" ? "none" : "";
+}
+function go(v) { view = v; document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); render(); scrollTo(0, 0); }
+$("#nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) go(b.dataset.v); });
+$("#langBtn").addEventListener("click", () => { state.settings.lang = state.settings.lang === "mr" ? "en" : "mr"; store.save(); render(); if (sheetReopen) sheetReopen(); });
+$("#privBtn").addEventListener("click", () => { state.settings.privacy = !state.settings.privacy; store.save(); render(); if (sheetReopen) sheetReopen(); });
+$("#fab").addEventListener("click", () => openBook());
+
+/* ================= Today ================= */
+function needsCall() {
+  const td = todayISO(), out = [];
+  const hasFuture = pid => state.appointments.some(a => a.patientId === pid && a.date >= td && ["booked", "waiting", "in"].includes(a.status));
+  state.patients.forEach(p => {
+    if (hasFuture(p.id)) return;
+    const ns = state.appointments.filter(a => a.patientId === p.id && a.status === "noshow" && a.date <= td && daysBetween(a.date, td) <= 30).sort((a, b) => a.date.localeCompare(b.date)).pop();
+    const lv = lastVisit(p.id);
+    if (ns && (!lv || lv.date <= ns.date)) out.push({ p, why: "missedOn", date: ns.date });
+    else if (lv && lv.followUp && lv.followUp < td) out.push({ p, why: "overdueOn", date: lv.followUp });
+  });
+  const R = { high: 0, watch: 1 };
+  return out.sort((a, b) => ((R[a.p.risk] ?? 2) - (R[b.p.risk] ?? 2)) || a.date.localeCompare(b.date));
+}
+function riskTag(p) { return p.risk ? `<span class="tag r-${p.risk}">${esc(t("risk_" + p.risk))}</span>` : ""; }
+function callHref(p) { const n = p.remindTo === "contact" && p.contactPhone ? p.contactPhone : (p.phone || p.contactPhone); return n ? `tel:${esc(n)}` : ""; }
+
+function vToday() {
+  const docs = state.settings.doctors.filter(Boolean);
+  const list = state.appointments.filter(a => a.date === day && (docFilter < 0 || (a.doctor || 0) === docFilter))
+    .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  const c = s => list.filter(a => a.status === s).length;
+  let h = `<div class="daybar">
+    <button class="iconbtn" onclick="day=addDays(day,-1);render()">‹</button>
+    <div style="text-align:center"><b>${esc(dayName(day))}</b><div class="meta">${day === todayISO() ? esc(fmtDate(day)) : `<a href="#" onclick="day=todayISO();render();return false">${esc(t("today"))}</a>`}</div></div>
+    <button class="iconbtn" onclick="day=addDays(day,1);render()">›</button></div>`;
+  if (docs.length > 1) h += `<div class="chips">${[[-1, t("allDocs")], ...docs.map((d, i) => [i, d])].map(([i, l]) => `<button class="chip ${docFilter === i ? "on" : ""}" onclick="docFilter=${i};render()">${esc(l)}</button>`).join("")}</div>`;
+  h += `<div class="counts">
+    <div class="count"><b>${list.length}</b><span>${esc(t("total"))}</span></div>
+    <div class="count"><b>${c("waiting")}</b><span>${esc(t("waiting"))}</span></div>
+    <div class="count"><b>${c("booked")}</b><span>${esc(t("booked"))}</span></div>
+    <div class="count"><b>${c("done")}</b><span>${esc(t("done"))}</span></div></div>`;
+
+  if (day === todayISO()) {
+    const nc = needsCall();
+    if (nc.length) h += `<div class="card callbox"><h3>📞 ${esc(t("needsCall"))} (${nc.length})</h3><div class="meta" style="font-size:13px;margin-bottom:6px">${esc(t("needsCallSub"))}</div>
+      ${nc.map(({ p, why, date }) => `<div class="callrow"><div style="min-width:0"><span class="name" onclick="openPatient('${p.id}')">${esc(shown(p))}</span> ${riskTag(p)}
+        <div class="meta" style="font-size:13px">${esc(t(why))}: ${esc(fmtDate(date))}</div></div>
+        <div style="display:flex;gap:6px;flex-shrink:0">${callHref(p) ? `<a class="btn small ghost" href="${callHref(p)}">📞</a>` : ""}<button class="btn small" onclick="openBook('${p.id}')">${esc(t("book"))}</button></div></div>`).join("")}</div>`;
+  }
+  if (!list.length) return h + `<div class="empty">${esc(t("noAppts"))}</div>`;
+  return h + list.map(apptCard).join("");
+}
+function apptCard(a) {
+  const p = pById(a.patientId) || { name: "?" };
+  const docs = state.settings.doctors.filter(Boolean);
+  const btn = (label, fn, cls = "ghost") => `<button class="btn small ${cls}" onclick="${fn}">${esc(label)}</button>`;
+  let acts = "";
+  if (a.status === "booked") acts = btn(t("arrived"), `setStatus('${a.id}','waiting')`, "") + remindBtn(a, p) + btn(t("markNoShow"), `setStatus('${a.id}','noshow')`);
+  else if (a.status === "waiting") acts = btn(t("start"), `setStatus('${a.id}','in')`, "") + btn(t("undo"), `setStatus('${a.id}','booked')`);
+  else if (a.status === "in") acts = btn(t("finish"), `finish('${a.id}')`, "") + btn(t("undo"), `setStatus('${a.id}','waiting')`);
+  else if (a.status === "done") acts = btn(t("addNote"), `openVisit('${p.id}','${a.id}')`) + btn(t("undo"), `setStatus('${a.id}','in')`);
+  else acts = (callHref(p) ? `<a class="btn small ghost" href="${callHref(p)}">📞 ${esc(t("call"))}</a>` : "") + btn(t("book"), `openBook('${p.id}')`, "") + btn(t("undo"), `setStatus('${a.id}','booked')`);
+  const sub = [ageLine(p), state.settings.privacy ? "" : p.village, docFilter < 0 && docs.length > 1 ? docs[a.doctor || 0] : ""].filter(Boolean);
+  return `<div class="card appt">
+    <div class="time">${a.time ? esc(fmtTime(a.time)) : `<span class="meta">${esc(t("walkin"))}</span>`}</div>
+    <div><div class="name" onclick="openPatient('${p.id}')">${esc(shown(p))}</div>
+      <div class="meta">${sub.map(esc).join(" · ")}</div>
+      ${a.reason && !state.settings.privacy ? `<div class="meta" style="font-size:13px">${esc(a.reason)}</div>` : ""}
+      <span class="tag s-${a.status}">${esc(t(a.status))}</span><span class="tag t-${a.type || "follow"}">${esc(t(a.type || "follow"))}</span>${riskTag(p)}
+      ${a.remindedAt ? `<span class="meta" style="font-size:12px">✓ ${esc(t("reminded"))}</span>` : ""}
+      <div class="actions">${acts}</div></div></div>`;
+}
+function remindBtn(a, p) {
+  const num = p.remindTo === "contact" && p.contactPhone ? p.contactPhone : p.phone;
+  if (!num) return "";
+  return `<a class="btn small wa" href="https://wa.me/${waNumber(num)}?text=${encodeURIComponent(reminderText(a, p))}" target="_blank" rel="noopener" onclick="markReminded('${a.id}')">${esc(t("remind"))}</a>`;
+}
+function setStatus(id, s) { const a = state.appointments.find(x => x.id === id); if (a) { a.status = s; store.save(); render(); } }
+function markReminded(id) { const a = state.appointments.find(x => x.id === id); if (a) { a.remindedAt = new Date().toISOString(); store.save(); setTimeout(render, 300); } }
+function finish(id) { const a = state.appointments.find(x => x.id === id); setStatus(id, "done"); openVisit(a.patientId, id); }
+
+/* ================= Patients ================= */
+function vPatients() {
+  const q = pq.toLowerCase().trim();
+  const list = state.patients.filter(p => !q || [p.name, p.phone, p.village, p.contactName].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  let h = `<input class="search" type="text" placeholder="${esc(t("search"))}" value="${esc(pq)}" oninput="pq=this.value;clearTimeout(window._q);window._q=setTimeout(()=>{render();const i=document.querySelector('.search');i.focus();i.setSelectionRange(i.value.length,i.value.length)},200)">
+    <button class="btn ghost full" style="margin-bottom:12px" onclick="openPatientForm()">${esc(t("newPatient"))}</button>`;
+  if (!list.length) return h + `<div class="empty">${esc(t("noPatients"))}</div>`;
+  return h + list.map(p => { const lv = lastVisit(p.id); return `<div class="card prow" onclick="openPatient('${p.id}')"><div style="min-width:0">
+      <div class="name">${esc(shown(p))} ${riskTag(p)}</div>
+      <div class="meta">${[ageLine(p), state.settings.privacy ? "" : p.village].filter(Boolean).map(esc).join(" · ")}</div></div>
+      <div class="meta" style="text-align:right;font-size:13px;flex-shrink:0">${esc(t("lastVisit"))}<br>${esc(lv ? fmtDate(lv.date) : t("never"))}</div></div>`; }).join("");
+}
+
+/* ================= Settings ================= */
+function vSettings() {
+  const s = state.settings;
+  return `<div class="card" style="margin-top:14px">
+    <label class="f" style="margin-top:0">${esc(t("clinic"))}</label><input type="text" value="${esc(s.clinic)}" onchange="state.settings.clinic=this.value;store.save();applyStatic()">
+    <label class="f">${esc(t("doctors"))}</label>
+    <div class="two">${[0, 1].map(i => `<input type="text" value="${esc(s.doctors[i] || "")}" onchange="state.settings.doctors[${i}]=this.value;store.save()">`).join("")}</div>
+    <label class="f">${esc(t("defaultLang"))}</label>
+    <select onchange="state.settings.remindLang=this.value;store.save()">
+      <option value="mr" ${s.remindLang === "mr" ? "selected" : ""}>मराठी</option><option value="en" ${s.remindLang === "en" ? "selected" : ""}>English</option></select>
+  </div>
+  <h3 class="sec">${esc(t("privacy"))}</h3>
+  <div class="card" style="margin-top:0">
+    <label class="switch"><span>${esc(t("incClinic"))}</span><input type="checkbox" ${s.includeClinic ? "checked" : ""} onchange="state.settings.includeClinic=this.checked;store.save()"></label>
+    <div class="meta" style="font-size:13px;margin-top:4px">${esc(t("incClinicHint"))}</div>
+  </div>
+  <h3 class="sec">${esc(t("data"))}</h3>
+  <div class="card actions" style="margin-top:0">
+    <button class="btn ghost" onclick="exportData()">${esc(t("exportBtn"))}</button>
+    ${state.demo ? `<button class="btn ghost" onclick="if(confirm(t('resetDemo')+'?')){state=demoData();store.save();render()}">${esc(t("resetDemo"))}</button>` : ""}
+  </div>`;
+}
+function exportData() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+  a.download = `clinic-backup-${todayISO()}.json`; a.click();
+}
+
+/* ================= sheets ================= */
+let sheetReopen = null;
+function openSheet(html, reopen) { sheetReopen = reopen || null; $("#sheet").innerHTML = html; $("#sheet").classList.add("on"); $("#scrim").classList.add("on"); $("#sheet").scrollTop = 0; }
+function closeSheet() { sheetReopen = null; $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); }
+$("#scrim").addEventListener("click", closeSheet);
+const head = title => `<div class="shead"><h2>${esc(title)}</h2><button class="btn small ghost" onclick="closeSheet()">${esc(t("close"))}</button></div>`;
+const seg = (name, opts, val) => `<div class="seg">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${val === v ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
+
+/* --- patient detail --- */
+function openPatient(id) {
+  const p = pById(id); if (!p) return;
+  const vs = visitsOf(id);
+  const meds = currentMeds(id);
+  const up = state.appointments.filter(a => a.patientId === id && a.date >= todayISO() && ["booked", "waiting"].includes(a.status)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const scored = vs.filter(v => v.phq9 !== "" || v.gad7 !== "").slice(-6);
+  const sexL = { M: t("male"), F: t("female"), O: t("other") }[p.sex] || "";
+  const docs = state.settings.doctors;
+  let h = head(p.name) + `
+    <div class="meta">${[ageLine(p), sexL, p.village].filter(Boolean).map(esc).join(" · ")}</div>
+    ${p.diagnosis ? `<div style="margin-top:4px"><span class="meta">${esc(t("diagnosis"))}:</span> ${esc(p.diagnosis)}</div>` : ""}
+    ${p.risk ? `<div class="banner b-${p.risk}"><b>${esc(t("risk_" + p.risk))}</b>${p.riskNote ? " – " + esc(p.riskNote) : ""}</div>` : ""}
+    ${p.alerts ? `<div class="banner b-alert">⚠ ${esc(p.alerts)}</div>` : ""}
+    ${p.contactName || p.contactPhone ? `<div class="meta" style="margin-top:8px">${esc(t("contact"))}: ${esc([p.contactName, p.relation].filter(Boolean).join(", "))} ${p.contactPhone ? "· " + esc(p.contactPhone) : ""}${p.remindTo === "contact" ? " · 🔔" : ""}</div>` : ""}
+    <div class="actions">
+      ${p.phone ? `<a class="btn small ghost" href="tel:${esc(p.phone)}">📞 ${esc(t("call"))}</a>` : ""}
+      ${p.contactPhone ? `<a class="btn small ghost" href="tel:${esc(p.contactPhone)}">📞 ${esc(t("callFamily"))}</a>` : ""}
+      <button class="btn small" onclick="openBook('${p.id}')">${esc(t("book"))}</button>
+      <button class="btn small ghost" onclick="openVisit('${p.id}')">${esc(t("addNote"))}</button>
+      <button class="btn small ghost" onclick="openPatientForm('${p.id}')">${esc(t("edit"))}</button>
+    </div>
+    <h3 class="sec">${esc(t("curMeds"))}</h3>
+    <div class="card" style="padding:8px 14px">${meds.length ? `<ul class="medlist">${meds.map(m => `<li><span><b>${esc(m.name)}</b> ${esc(m.dose)}</span><span class="meta">${esc(m.freq)}</span></li>`).join("")}</ul>` : `<span class="meta">${esc(t("noMeds"))}</span>`}</div>`;
+  if (scored.length) h += `<h3 class="sec">${esc(t("scores"))}</h3><div class="card" style="padding:8px 14px"><table class="scores"><tr><th>${esc(t("date"))}</th><th>PHQ-9</th><th>GAD-7</th></tr>
+    ${scored.map(v => `<tr><td>${esc(fmtDate(v.date))}</td><td>${v.phq9 !== "" ? `<b>${esc(v.phq9)}</b> <span class="sev">${esc(phqSev(v.phq9))}</span>` : "–"}</td><td>${v.gad7 !== "" ? `<b>${esc(v.gad7)}</b> <span class="sev">${esc(gadSev(v.gad7))}</span>` : "–"}</td></tr>`).join("")}</table></div>`;
+  if (up.length) h += `<h3 class="sec">${esc(t("upcoming"))}</h3>${up.map(a => `<div class="card" style="padding:10px 12px"><b>${esc(dayName(a.date))}</b> ${esc(fmtTime(a.time))} <span class="meta">· ${esc(t(a.type || "follow"))}${docs.filter(Boolean).length > 1 ? " · " + esc(docs[a.doctor || 0]) : ""}</span></div>`).join("")}`;
+  h += `<h3 class="sec">${esc(t("visits"))}</h3>`;
+  h += vs.length ? [...vs].reverse().map(v => {
+    const prev = vs[vs.indexOf(v) - 1];
+    const ch = prev ? medChanges(prev.meds || [], v.meds || []) : (v.meds || []).map(m => ["start", m]);
+    const lab = { start: t("started"), stop: t("stopped"), change: t("changed") };
+    return `<div class="visit"><b>${esc(fmtDate(v.date))}</b> <span class="tag t-${v.type}" style="margin-top:0">${esc(t(v.type))}</span>
+      ${v.informant ? `<div class="kv"><span>${esc(t("informant"))}:</span> ${esc(v.informant)}</div>` : ""}
+      ${v.concerns ? `<div class="kv"><span>${esc(t("concerns"))}:</span> ${esc(v.concerns)}</div>` : ""}
+      ${v.mse ? `<div class="kv"><span>${esc(t("mse"))}:</span> ${esc(v.mse)}</div>` : ""}
+      ${v.adherence ? `<div class="kv"><span>${esc(t("adherence"))}:</span> ${esc(t("adh_" + v.adherence))}</div>` : ""}
+      ${v.sideEffects ? `<div class="kv"><span>${esc(t("sideEffects"))}:</span> ${esc(v.sideEffects)}</div>` : ""}
+      ${v.phq9 !== "" || v.gad7 !== "" ? `<div class="kv">${v.phq9 !== "" ? `PHQ-9 <b>${esc(v.phq9)}</b> ` : ""}${v.gad7 !== "" ? `GAD-7 <b>${esc(v.gad7)}</b>` : ""}</div>` : ""}
+      ${ch.length ? `<div>${ch.map(([k, m, p0]) => `<span class="chg c-${k}">${esc(lab[k])}: ${esc(m.name)} ${k === "change" ? esc(p0.dose + " " + p0.freq) + " → " : ""}${k === "stop" ? "" : esc(m.dose + " " + m.freq)}</span>`).join("")}</div>` : ""}
+      ${v.plan ? `<div class="kv"><span>${esc(t("plan"))}:</span> ${esc(v.plan)}</div>` : ""}
+      ${v.followUp ? `<div class="kv"><span>${esc(t("followUp"))}:</span> ${esc(fmtDate(v.followUp))}</div>` : ""}</div>`;
+  }).join("") : `<p class="meta">${esc(t("noVisits"))}</p>`;
+  openSheet(h, () => openPatient(id));
+}
+
+/* --- patient form --- */
+function patientFields(p = {}) {
+  return `<label class="f">${esc(t("name"))}</label><input type="text" name="name" value="${esc(p.name)}" autocomplete="off">
+    <div class="two"><div><label class="f">${esc(t("phone"))}</label><input type="tel" name="phone" value="${esc(p.phone)}" inputmode="numeric"></div>
+    <div><label class="f">${esc(t("age"))}</label><input type="number" name="age" value="${esc(p.age)}" inputmode="numeric"></div></div>
+    <label class="f">${esc(t("sex"))}</label>${seg("sex", [["M", t("male")], ["F", t("female")], ["O", t("other")]], p.sex)}
+    <label class="f">${esc(t("village"))}</label><input type="text" name="village" value="${esc(p.village)}">
+    <h3 class="sec" style="margin-top:18px">${esc(t("contact"))}</h3>
+    <div class="two"><div><label class="f" style="margin-top:0">${esc(t("contactName"))}</label><input type="text" name="contactName" value="${esc(p.contactName)}"></div>
+    <div><label class="f" style="margin-top:0">${esc(t("relation"))}</label><input type="text" name="relation" value="${esc(p.relation)}"></div></div>
+    <label class="f">${esc(t("contactPhone"))}</label><input type="tel" name="contactPhone" value="${esc(p.contactPhone)}" inputmode="numeric">
+    <label class="f">${esc(t("remindTo"))}</label>${seg("remindTo", [["patient", t("toPatient")], ["contact", t("toContact")]], p.remindTo || "patient")}
+    <h3 class="sec" style="margin-top:18px">${esc(t("diagnosis"))}</h3>
+    <input type="text" name="diagnosis" value="${esc(p.diagnosis)}">
+    <label class="f">${esc(t("risk"))}</label>${seg("risk", [["", t("risk_")], ["watch", t("risk_watch")], ["high", t("risk_high")]], p.risk || "")}
+    <label class="f">${esc(t("riskNote"))}</label><input type="text" name="riskNote" value="${esc(p.riskNote)}">
+    <label class="f">${esc(t("alerts"))}</label><input type="text" name="alerts" value="${esc(p.alerts)}">`;
+}
+function readPatient(form, p) {
+  const f = new FormData(form), g = k => (f.get(k) || "").trim();
+  Object.assign(p, { name: g("name"), phone: g("phone"), age: g("age") ? +g("age") : "", sex: g("sex"), village: g("village"),
+    contactName: g("contactName"), relation: g("relation"), contactPhone: g("contactPhone"), remindTo: g("remindTo") || "patient",
+    diagnosis: g("diagnosis"), risk: g("risk"), riskNote: g("riskNote"), alerts: g("alerts") });
+  return p;
+}
+function openPatientForm(id) {
+  const p = id ? pById(id) : {};
+  openSheet(head(id ? p.name : t("newPatient").replace("+ ", "")) + `<form id="pf">${patientFields(p)}
+    <div style="margin-top:16px"><button class="btn full" type="submit">${esc(t("save"))}</button></div></form>`, () => openPatientForm(id));
+  $("#pf").onsubmit = e => {
+    e.preventDefault();
+    const np = readPatient(e.target, id ? p : { id: uid() });
+    if (!np.name) return toast(t("needName"));
+    if (!id) state.patients.push(np);
+    store.save(); render(); openPatient(np.id); toast(t("saved"));
+  };
+}
+
+/* --- booking --- */
+function openBook(pid, date, type) {
+  let chosen = pid || null;
+  const docs = state.settings.doctors;
+  const lastDoc = id => { const a = state.appointments.filter(x => x.patientId === id).sort((a, b) => a.date.localeCompare(b.date)).pop(); return a ? a.doctor || 0 : 0; };
+  const draw = () => {
+    const p = chosen && pById(chosen);
+    const defType = type || (p && visitsOf(p.id).length ? "follow" : "new");
+    const defDoc = docFilter >= 0 ? docFilter : p ? lastDoc(p.id) : 0;
+    openSheet(head(t("newAppt")) + `<form id="bf">
+      <label class="f" style="margin-top:0">${esc(t("patient"))}</label>
+      ${p ? `<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin:0"><div><b>${esc(p.name)}</b><div class="meta">${esc(p.phone || "")}</div></div>
+          ${pid ? "" : `<button type="button" class="btn small ghost" onclick="window._unpick()">✕</button>`}</div>`
+        : `<input type="text" id="pqf" placeholder="${esc(t("searchPatient"))}" autocomplete="off"><div class="pick" id="pl"></div>
+           <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--brand)">${esc(t("orNew"))}</summary>${patientFields()}</details>`}
+      <label class="f">${esc(t("type"))}</label>${seg("type", [["new", t("new")], ["follow", t("follow")], ["therapy", t("therapy")]], defType)}
+      ${docs.filter(Boolean).length > 1 ? `<label class="f">${esc(t("doctor"))}</label>${seg("doctor", docs.map((d, i) => [String(i), d]).filter(x => x[1]), String(defDoc))}` : ""}
+      <div class="two"><div><label class="f">${esc(t("date"))}</label><input type="date" name="date" value="${date || (day < todayISO() ? todayISO() : day)}" required></div>
+      <div><label class="f">${esc(t("time"))}</label><input type="time" name="time" step="900"></div></div>
+      <div class="meta" style="font-size:13px;margin-top:4px">${esc(t("timeHint"))}</div>
+      <label class="f">${esc(t("reason"))}</label><input type="text" name="reason">
+      <div style="margin-top:16px"><button class="btn full" type="submit">${esc(t("save"))}</button></div></form>`, draw);
+    window._unpick = () => { chosen = null; draw(); };
+    window._pick = id => { chosen = id; draw(); };
+    const list = () => {
+      const q = ($("#pqf")?.value || "").toLowerCase().trim();
+      const ms = state.patients.filter(x => !q || (x.name + " " + x.phone + " " + x.village).toLowerCase().includes(q)).slice(0, 8);
+      $("#pl").innerHTML = ms.map(x => `<div onclick="window._pick('${x.id}')"><b>${esc(x.name)}</b> <span class="meta">${esc(x.phone || "")} ${esc(x.village || "")}</span></div>`).join("");
+    };
+    if (!p) { list(); $("#pqf").oninput = list; }
+    $("#bf").onsubmit = e => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      let patientId = chosen;
+      if (!patientId) {
+        const np = readPatient(e.target, { id: uid() });
+        if (!np.name) return toast(t("pickPatient"));
+        state.patients.push(np); patientId = np.id;
+      }
+      const a = { id: uid(), patientId, date: f.get("date"), time: f.get("time") || "", type: f.get("type") || "follow", doctor: +(f.get("doctor") || defDoc),
+        reason: (f.get("reason") || "").trim(), status: f.get("date") === todayISO() && !f.get("time") ? "waiting" : "booked", remindedAt: "" };
+      state.appointments.push(a);
+      store.save(); day = a.date; closeSheet(); go("today"); toast(t("saved"));
+    };
+  };
+  draw();
+}
+
+/* --- visit note --- */
+function medRow(m = { name: "", dose: "", freq: "" }) {
+  return `<div class="medrow"><input type="text" placeholder="${esc(t("medName"))}" value="${esc(m.name)}" data-k="name"><input type="text" placeholder="${esc(t("dose"))}" value="${esc(m.dose)}" data-k="dose">
+    <input type="text" placeholder="1-0-1" value="${esc(m.freq)}" data-k="freq"><button type="button" onclick="this.parentElement.remove()">✕</button></div>`;
+}
+function openVisit(pid, apptId) {
+  const p = pById(pid); const a = apptId && state.appointments.find(x => x.id === apptId);
+  const meds = currentMeds(pid);
+  const base = a?.date || todayISO();
+  openSheet(head(t("visitNote") + " · " + p.name) + `
+    ${p.risk ? `<div class="banner b-${p.risk}" style="margin-top:0"><b>${esc(t("risk_" + p.risk))}</b>${p.riskNote ? " – " + esc(p.riskNote) : ""}</div>` : ""}
+    ${p.alerts ? `<div class="banner b-alert">⚠ ${esc(p.alerts)}</div>` : ""}
+    <form id="vf">
+    <label class="f">${esc(t("type"))}</label>${seg("type", [["new", t("new")], ["follow", t("follow")], ["therapy", t("therapy")]], a?.type || (visitsOf(pid).length ? "follow" : "new"))}
+    <label class="f">${esc(t("informant"))}</label><input type="text" name="informant" value="${esc(p.relation && p.contactName ? p.relation : "")}">
+    <label class="f">${esc(t("concerns"))}</label><textarea name="concerns">${esc(a?.reason || "")}</textarea>
+    <label class="f">${esc(t("mse"))}</label><textarea name="mse" style="min-height:56px"></textarea>
+    <label class="f">${esc(t("adherence"))}</label>${seg("adherence", [["regular", t("adh_regular")], ["missed", t("adh_missed")], ["stopped", t("adh_stopped")]], "")}
+    <label class="f">${esc(t("sideEffects"))}</label><input type="text" name="sideEffects">
+    <div class="two"><div><label class="f">PHQ-9 (0–27)</label><input type="number" name="phq9" min="0" max="27" inputmode="numeric"></div>
+    <div><label class="f">GAD-7 (0–21)</label><input type="number" name="gad7" min="0" max="21" inputmode="numeric"></div></div>
+    <label class="f">${esc(t("medicines"))}</label>
+    <div id="meds">${(meds.length ? meds : [{ name: "", dose: "", freq: "" }]).map(medRow).join("")}</div>
+    <button type="button" class="btn small ghost" onclick="document.getElementById('meds').insertAdjacentHTML('beforeend', medRow())">${esc(t("addMed"))}</button>
+    <label class="f">${esc(t("plan"))}</label><textarea name="plan" style="min-height:56px"></textarea>
+    <div class="two"><div><label class="f">${esc(t("date"))}</label><input type="date" name="date" value="${base}"></div>
+    <div><label class="f">${esc(t("followUp"))}</label><input type="date" name="followUp" id="fu"></div></div>
+    <div class="chips" style="margin-top:8px">${[[7, "w1"], [14, "w2"], [28, "m1"], [91, "m3"]].map(([n, k]) => `<button type="button" class="chip" onclick="document.getElementById('fu').value=addDays(document.querySelector('#vf [name=date]').value,${n});document.querySelectorAll('#vf .chips .chip').forEach(c=>c.classList.remove('on'));this.classList.add('on')">${esc(t(k))}</button>`).join("")}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:15px"><input type="checkbox" name="book" checked> ${esc(t("followUpBook"))}</label>
+    <div style="margin-top:16px"><button class="btn full" type="submit">${esc(t("save"))}</button></div></form>`, null);
+  $("#vf").onsubmit = e => {
+    e.preventDefault();
+    const f = new FormData(e.target), g = k => (f.get(k) || "").trim();
+    const rows = [...document.querySelectorAll("#meds .medrow")].map(r => {
+      const o = {}; r.querySelectorAll("input").forEach(i => o[i.dataset.k] = i.value.trim()); return o;
+    }).filter(m => m.name);
+    const v = { id: uid(), patientId: pid, date: g("date"), type: g("type") || "follow", informant: g("informant"), concerns: g("concerns"), mse: g("mse"),
+      adherence: g("adherence"), sideEffects: g("sideEffects"), phq9: g("phq9") === "" ? "" : +g("phq9"), gad7: g("gad7") === "" ? "" : +g("gad7"),
+      meds: rows, plan: g("plan"), followUp: g("followUp") };
+    state.visits.push(v);
+    if (v.followUp && f.get("book")) state.appointments.push({ id: uid(), patientId: pid, date: v.followUp, time: "", type: "follow", doctor: a ? a.doctor || 0 : 0, reason: "", status: "booked", remindedAt: "" });
+    store.save(); render(); openPatient(pid); toast(t("saved"));
+  };
+}
+
+/* ================= start ================= */
+state = store.load();
+render();
+</script>
+</body>
+</html>
