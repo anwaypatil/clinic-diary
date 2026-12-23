@@ -18,6 +18,7 @@ My parents are psychiatrists in Maharashtra. Most clinic software is built for h
 - **Family contact:** relation and phone, with the option to send reminders to the family instead of the patient.
 - **Private by default:** WhatsApp reminders never mention psychiatry or the reason for the visit, and a "hide names" switch shows only initials when the phone is on the desk.
 - **English and मराठी**, switchable at any time.
+- **Patient booking page** ([book.html](https://anwaypatil.github.io/clinic-diary/book.html)): patients or family members request a visit with a short form that opens WhatsApp with the request written out. It asks for no symptoms, works for booking on someone else's behalf, and points anyone in crisis to 112 and the Tele MANAS helpline (14416).
 
 ## Privacy
 

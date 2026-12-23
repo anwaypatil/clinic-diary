@@ -183,7 +183,7 @@ const T = {
     started: "Started", stopped: "Stopped", changed: "Changed",
     clinic: "Clinic name", doctors: "Doctors", defaultLang: "Reminder language", incClinic: "Mention clinic name in reminders",
     incClinicHint: "Off keeps reminders neutral, in case someone else sees the patient's phone.",
-    privacy: "Privacy", data: "Data", exportBtn: "Download backup", resetDemo: "Reset demo data",
+    privacy: "Privacy", data: "Data", bookPage: "Patient booking page", bookHint: "Patients or their families fill in a short form, and the request arrives on the clinic's WhatsApp.", openPage: "Open", sharePage: "Share link", exportBtn: "Download backup", resetDemo: "Reset demo data",
     pickPatient: "Please choose or add a patient.", needName: "Please enter a name.", saved: "Saved",
     years: "yrs", lastVisit: "Last visit", never: "never", today: "Today", tomorrow: "Tomorrow", yesterday: "Yesterday",
     sev: { min: "minimal", mild: "mild", mod: "moderate", modsev: "moderately severe", sev: "severe" },
@@ -219,7 +219,7 @@ const T = {
     started: "सुरू", stopped: "बंद", changed: "बदल",
     clinic: "दवाखान्याचे नाव", doctors: "डॉक्टर", defaultLang: "आठवण संदेशाची भाषा", incClinic: "आठवण संदेशात दवाखान्याचे नाव",
     incClinicHint: "बंद ठेवल्यास संदेश साधा राहतो – रुग्णाचा फोन दुसऱ्याने पाहिला तरी काही कळत नाही.",
-    privacy: "गोपनीयता", data: "माहिती", exportBtn: "बॅकअप डाउनलोड करा", resetDemo: "नमुना माहिती पुन्हा सुरू करा",
+    privacy: "गोपनीयता", data: "माहिती", bookPage: "रुग्णांसाठी अपॉइंटमेंट पान", bookHint: "रुग्ण किंवा त्यांचे कुटुंबीय छोटा फॉर्म भरतात आणि विनंती दवाखान्याच्या WhatsApp वर येते.", openPage: "उघडा", sharePage: "लिंक शेअर करा", exportBtn: "बॅकअप डाउनलोड करा", resetDemo: "नमुना माहिती पुन्हा सुरू करा",
     pickPatient: "कृपया रुग्ण निवडा किंवा जोडा.", needName: "कृपया नाव लिहा.", saved: "जतन झाले",
     years: "वर्षे", lastVisit: "शेवटची भेट", never: "नाही", today: "आज", tomorrow: "उद्या", yesterday: "काल",
     sev: { min: "किमान", mild: "सौम्य", mod: "मध्यम", modsev: "मध्यम-तीव्र", sev: "तीव्र" },
@@ -455,11 +455,22 @@ function vSettings() {
     <label class="switch"><span>${esc(t("incClinic"))}</span><input type="checkbox" ${s.includeClinic ? "checked" : ""} onchange="state.settings.includeClinic=this.checked;store.save()"></label>
     <div class="meta" style="font-size:13px;margin-top:4px">${esc(t("incClinicHint"))}</div>
   </div>
+  <h3 class="sec">${esc(t("bookPage"))}</h3>
+  <div class="card" style="margin-top:0">
+    <div class="meta" style="font-size:14px">${esc(t("bookHint"))}</div>
+    <div class="actions"><a class="btn ghost" href="book.html" target="_blank" rel="noopener">${esc(t("openPage"))}</a>
+    <button class="btn wa" onclick="shareBooking()">${esc(t("sharePage"))}</button></div>
+  </div>
   <h3 class="sec">${esc(t("data"))}</h3>
   <div class="card actions" style="margin-top:0">
     <button class="btn ghost" onclick="exportData()">${esc(t("exportBtn"))}</button>
     ${state.demo ? `<button class="btn ghost" onclick="if(confirm(t('resetDemo')+'?')){state=demoData();store.save();render()}">${esc(t("resetDemo"))}</button>` : ""}
   </div>`;
+}
+function shareBooking() {
+  const url = new URL("book.html", location.href).href;
+  if (navigator.share) navigator.share({ title: state.settings.clinic, url }).catch(() => {});
+  else window.open("https://wa.me/?text=" + encodeURIComponent(url), "_blank", "noopener");
 }
 function exportData() {
   const a = document.createElement("a");

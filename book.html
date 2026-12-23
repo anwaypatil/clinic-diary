@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f4f6b">
+<title>Request an appointment</title>
+<style>
+  :root { --bg: #f4f5f7; --card: #fff; --ink: #1f2630; --muted: #6a7380; --line: #e2e5ea; --brand: #2f4f6b; --brand-soft: #e6edf4; --bad: #a33b3b; --bad-soft: #f8e7e7; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", "Noto Sans", Arial, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  header { background: var(--brand); color: #fff; padding: calc(16px + env(safe-area-inset-top)) 18px 18px; }
+  header .row { max-width: 560px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  header h1 { margin: 0; font-size: 21px; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: 14px; }
+  .lang { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 14px; white-space: nowrap; }
+  main { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .crisis { background: var(--bad-soft); border-color: #efcfcf; color: #6e2323; font-size: 15px; }
+  .crisis a { color: #6e2323; font-weight: 700; }
+  .info { font-size: 15px; color: var(--muted); }
+  .info b { color: var(--ink); }
+  h2 { font-size: 18px; margin: 0 0 6px; }
+  label.f { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 6px; }
+  input[type=text], input[type=tel], input[type=date] { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg label { flex: 1; min-width: 96px; text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 6px; background: #fff; cursor: pointer; font-size: 15px; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 650; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .send { width: 100%; border: none; background: #1f8f4e; color: #fff; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: 650; cursor: pointer; margin-top: 16px; }
+  .privacy { font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header><div class="row">
+  <div><h1 id="clinicName"></h1><p data-t="subtitle"></p></div>
+  <button class="lang" id="langBtn"></button>
+</div></header>
+<main>
+  <div class="card crisis" id="crisis"></div>
+  <div class="card info" id="info"></div>
+
+  <form class="card" id="f" novalidate>
+    <h2 data-t="formTitle"></h2>
+    <label class="f" data-t="forWho"></label>
+    <div class="seg" id="forWho"></div>
+    <div id="bookerBox" class="hidden">
+      <div class="two">
+        <div><label class="f" data-t="yourName"></label><input type="text" name="booker" autocomplete="name"></div>
+        <div><label class="f" data-t="relation"></label><input type="text" name="relation"></div>
+      </div>
+    </div>
+    <label class="f" data-t="patientName"></label><input type="text" name="patient" autocomplete="off">
+    <label class="f" data-t="phone"></label><input type="tel" name="phone" inputmode="tel" autocomplete="tel">
+    <label class="f" data-t="visited"></label>
+    <div class="seg" id="visited"></div>
+    <label class="f" data-t="doctor"></label>
+    <div class="seg" id="doctor"></div>
+    <label class="f" data-t="date"></label><input type="date" name="date">
+    <div class="hint" id="closedHint"></div>
+    <label class="f" data-t="time"></label>
+    <div class="seg" id="slot"></div>
+    <div class="err" id="err"></div>
+    <button class="send" type="submit" data-t="send"></button>
+    <div class="privacy" data-t="privacy"></div>
+  </form>
+</main>
+
+<script>
+/* ===== Clinic details: edit these before sharing the page with patients ===== */
+const CLINIC = {
+  name: { en: "Patil Clinic", mr: "पाटील क्लिनिक" },
+  whatsapp: "17342163278",            // placeholder number, digits only with country code
+  doctors: ["Dr. S. Patil", "Dr. M. Patil"],
+  closedDays: [0],                     // 0 = Sunday
+  hours: { en: "Mon–Sat · 10 AM–2 PM and 5–8 PM", mr: "सोम–शनि · सकाळी १०–दुपारी २ आणि सायं. ५–८" },
+  address: { en: "Address to be added", mr: "पत्ता लवकरच" },
+};
+
+const T = {
+  en: {
+    langBtn: "मराठी", subtitle: "Request an appointment",
+    crisis: `If you or someone you know is in danger right now, call <a href="tel:112">112</a>. For free, confidential mental health support any time, call Tele MANAS at <a href="tel:14416">14416</a> (24×7). This form is only for booking visits and isn't checked round the clock.`,
+    hours: "Timings", address: "Address",
+    formTitle: "Your details", forWho: "Who is the appointment for?", me: "Myself", someone: "Someone else",
+    yourName: "Your name", relation: "Relation to patient", patientName: "Patient's name", phone: "Mobile number",
+    visited: "Has the patient visited before?", yes: "Yes", no: "No, first visit",
+    doctor: "Doctor", any: "Any",
+    date: "Preferred date", time: "Preferred time", morning: "Morning", evening: "Evening",
+    send: "Send request on WhatsApp",
+    privacy: "This opens WhatsApp with your request written out. Nothing is saved on this page. Please don't write about symptoms here; the doctor will ask in person. The clinic will reply to confirm a time.",
+    closed: "The clinic is closed that day. Please pick another date.",
+    need: "Please fill in the patient's name, mobile number and a date.", needBooker: "Please add your name.",
+    msgTitle: "Appointment request", msgPatient: "Patient", msgPhone: "Mobile", msgBy: "Requested by", msgSelf: "patient",
+    msgNew: "Visit", msgNewYes: "First visit", msgNewNo: "Has visited before", msgDoctor: "Doctor", msgWhen: "Preferred",
+  },
+  mr: {
+    langBtn: "English", subtitle: "अपॉइंटमेंटची विनंती",
+    crisis: `तुम्ही किंवा तुमच्या ओळखीचे कोणी आत्ता धोक्यात असल्यास <a href="tel:112">112</a> वर फोन करा. मोफत आणि गोपनीय मानसिक आरोग्य मदतीसाठी केव्हाही टेली मानस <a href="tel:14416">14416</a> (२४×७) वर फोन करा. हा फॉर्म फक्त अपॉइंटमेंटसाठी आहे आणि सतत पाहिला जात नाही.`,
+    hours: "वेळ", address: "पत्ता",
+    formTitle: "तुमची माहिती", forWho: "अपॉइंटमेंट कोणासाठी?", me: "माझ्यासाठी", someone: "दुसऱ्यासाठी",
+    yourName: "तुमचे नाव", relation: "रुग्णाशी नाते", patientName: "रुग्णाचे नाव", phone: "मोबाईल नंबर",
+    visited: "रुग्ण आधी आले आहेत का?", yes: "हो", no: "नाही, पहिली भेट",
+    doctor: "डॉक्टर", any: "कोणीही",
+    date: "पसंतीची तारीख", time: "पसंतीची वेळ", morning: "सकाळी", evening: "संध्याकाळी",
+    send: "WhatsApp वर विनंती पाठवा",
+    privacy: "हे बटण WhatsApp उघडते आणि तुमची विनंती लिहून तयार ठेवते. या पानावर काहीही जतन होत नाही. कृपया येथे लक्षणे लिहू नका; डॉक्टर प्रत्यक्ष विचारतील. वेळ निश्चित करण्यासाठी दवाखाना उत्तर देईल.",
+    closed: "त्या दिवशी दवाखाना बंद असतो. कृपया दुसरी तारीख निवडा.",
+    need: "कृपया रुग्णाचे नाव, मोबाईल नंबर आणि तारीख भरा.", needBooker: "कृपया तुमचे नाव लिहा.",
+    msgTitle: "अपॉइंटमेंट विनंती", msgPatient: "रुग्ण", msgPhone: "मोबाईल", msgBy: "विनंती करणारे", msgSelf: "स्वतः रुग्ण",
+    msgNew: "भेट", msgNewYes: "पहिली भेट", msgNewNo: "आधी आले आहेत", msgDoctor: "डॉक्टर", msgWhen: "पसंती",
+  },
+};
+
+let lang = (navigator.language || "").startsWith("mr") ? "mr" : "en";
+try { lang = localStorage.getItem("book.lang") || lang; } catch (e) {}
+const t = k => T[lang][k];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const seg = (el, name, opts) => {
+  const cur = new FormData($("#f")).get(name) ?? opts[0][0];
+  $(el).innerHTML = opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(cur) === String(v) ? "checked" : ""}><span>${esc(l)}</span></label>`).join("");
+};
+
+function render() {
+  document.documentElement.lang = lang;
+  document.title = `${t("subtitle")} · ${CLINIC.name[lang]}`;
+  $("#clinicName").textContent = CLINIC.name[lang];
+  $("#langBtn").textContent = t("langBtn");
+  document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
+  $("#crisis").innerHTML = t("crisis");
+  $("#info").innerHTML = `<div><b>${esc(t("hours"))}:</b> ${esc(CLINIC.hours[lang])}</div><div><b>${esc(t("address"))}:</b> ${esc(CLINIC.address[lang])}</div>`;
+  seg("#forWho", "forWho", [["me", t("me")], ["someone", t("someone")]]);
+  seg("#visited", "visited", [["yes", t("yes")], ["no", t("no")]]);
+  seg("#doctor", "doctor", [["any", t("any")], ...CLINIC.doctors.map((d, i) => [String(i), d])]);
+  seg("#slot", "slot", [["morning", t("morning")], ["evening", t("evening")]]);
+  toggleBooker(); checkDate();
+}
+function toggleBooker() { $("#bookerBox").classList.toggle("hidden", new FormData($("#f")).get("forWho") !== "someone"); }
+function checkDate() {
+  const v = $("[name=date]").value;
+  const closed = v && CLINIC.closedDays.includes(new Date(v + "T00:00:00").getDay());
+  $("#closedHint").textContent = closed ? t("closed") : "";
+  return !closed;
+}
+
+$("[name=date]").min = todayISO();
+$("#langBtn").onclick = () => { lang = lang === "mr" ? "en" : "mr"; try { localStorage.setItem("book.lang", lang); } catch (e) {} render(); };
+$("#f").addEventListener("change", e => { if (e.target.name === "forWho") toggleBooker(); if (e.target.name === "date") checkDate(); });
+$("#f").onsubmit = e => {
+  e.preventDefault();
+  const f = new FormData(e.target), g = k => (f.get(k) || "").trim();
+  $("#err").textContent = "";
+  if (!g("patient") || !g("phone") || !g("date")) return $("#err").textContent = t("need");
+  if (g("forWho") === "someone" && !g("booker")) return $("#err").textContent = t("needBooker");
+  if (!checkDate()) return $("#err").textContent = t("closed");
+  const date = new Date(g("date") + "T00:00:00").toLocaleDateString(lang === "mr" ? "mr-IN" : "en-IN", { weekday: "short", day: "numeric", month: "short" });
+  const doc = g("doctor") === "any" ? t("any") : CLINIC.doctors[+g("doctor")];
+  const by = g("forWho") === "someone" ? `${g("booker")}${g("relation") ? " (" + g("relation") + ")" : ""}` : t("msgSelf");
+  const msg = [
+    `*${t("msgTitle")}*`,
+    `${t("msgPatient")}: ${g("patient")}`,
+    `${t("msgPhone")}: ${g("phone")}`,
+    `${t("msgBy")}: ${by}`,
+    `${t("msgNew")}: ${g("visited") === "no" ? t("msgNewYes") : t("msgNewNo")}`,
+    `${t("msgDoctor")}: ${doc}`,
+    `${t("msgWhen")}: ${date}, ${t(g("slot") || "morning")}`,
+  ].join("\n");
+  window.open(`https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+};
+render();
+</script>
+</body>
+</html>
