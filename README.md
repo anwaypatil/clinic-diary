@@ -20,6 +20,16 @@ My parents are psychiatrists in Maharashtra. Most clinic software is built for h
 - **English and मराठी**, switchable at any time.
 - **Patient booking page** ([book.html](https://anwaypatil.github.io/clinic-diary/book.html)): patients or family members request a visit with a short form that opens WhatsApp with the request written out. It asks for no symptoms, works for booking on someone else's behalf, and points anyone in crisis to 112 and the Tele MANAS helpline (14416).
 
+## Real use
+
+The demo runs on made-up patients in the browser. For the clinic itself, records live in a private Supabase database (Mumbai region):
+
+- Doctors sign in with a 6-digit code sent to their email. Only emails on the clinic's staff list get in.
+- Both doctors' phones stay in sync, live.
+- The public booking page can **add** a request but can't read anything. Requests show up in the doctors' **Requests** tab, where one tap confirms them and opens a WhatsApp confirmation.
+
+The database setup is in [`supabase/schema.sql`](supabase/schema.sql). Open the demo any time with `?demo` at the end of the address.
+
 ## Privacy
 
 This repository contains only the app's code. No patient data is ever stored here.

@@ -35,6 +35,8 @@
   .send { width: 100%; border: none; background: #1f8f4e; color: #fff; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: 650; cursor: pointer; margin-top: 16px; }
   .privacy { font-size: 13px; color: var(--muted); margin-top: 12px; }
   .hidden { display: none; }
+  .thanks { text-align: center; padding: 28px 16px; }
+  .thanks h2 { font-size: 20px; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -81,6 +83,9 @@ const CLINIC = {
   closedDays: [0],                     // 0 = Sunday
   hours: { en: "Mon–Sat · 10 AM–2 PM and 5–8 PM", mr: "सोम–शनि · सकाळी १०–दुपारी २ आणि सायं. ५–८" },
   address: { en: "Address to be added", mr: "पत्ता लवकरच" },
+  // Once the clinic database is set up, requests go straight into the doctors' app.
+  // Without it, the button opens WhatsApp instead. The publishable key is meant to be public.
+  cloud: { url: "", key: "" },
 };
 
 const T = {
@@ -93,7 +98,9 @@ const T = {
     visited: "Has the patient visited before?", yes: "Yes", no: "No, first visit",
     doctor: "Doctor", any: "Any",
     date: "Preferred date", time: "Preferred time", morning: "Morning", evening: "Evening",
-    send: "Send request on WhatsApp",
+    send: "Send request on WhatsApp", sendDirect: "Request appointment", sending: "Sending…",
+    thanksTitle: "Request sent", thanksText: "The clinic will confirm a time on WhatsApp, usually within a day. You don't need to do anything else.",
+    another: "Request another appointment", failed: "Couldn't send the request.", tryWa: "Send it on WhatsApp instead",
     privacy: "This opens WhatsApp with your request written out. Nothing is saved on this page. Please don't write about symptoms here; the doctor will ask in person. The clinic will reply to confirm a time.",
     closed: "The clinic is closed that day. Please pick another date.",
     need: "Please fill in the patient's name, mobile number and a date.", needBooker: "Please add your name.",
@@ -109,7 +116,9 @@ const T = {
     visited: "रुग्ण आधी आले आहेत का?", yes: "हो", no: "नाही, पहिली भेट",
     doctor: "डॉक्टर", any: "कोणीही",
     date: "पसंतीची तारीख", time: "पसंतीची वेळ", morning: "सकाळी", evening: "संध्याकाळी",
-    send: "WhatsApp वर विनंती पाठवा",
+    send: "WhatsApp वर विनंती पाठवा", sendDirect: "अपॉइंटमेंटची विनंती करा", sending: "पाठवत आहे…",
+    thanksTitle: "विनंती पाठवली", thanksText: "दवाखाना WhatsApp वर वेळ निश्चित करून कळवेल, साधारण एका दिवसात. तुम्हाला आणखी काही करण्याची गरज नाही.",
+    another: "आणखी एक अपॉइंटमेंट", failed: "विनंती पाठवता आली नाही.", tryWa: "त्याऐवजी WhatsApp वर पाठवा",
     privacy: "हे बटण WhatsApp उघडते आणि तुमची विनंती लिहून तयार ठेवते. या पानावर काहीही जतन होत नाही. कृपया येथे लक्षणे लिहू नका; डॉक्टर प्रत्यक्ष विचारतील. वेळ निश्चित करण्यासाठी दवाखाना उत्तर देईल.",
     closed: "त्या दिवशी दवाखाना बंद असतो. कृपया दुसरी तारीख निवडा.",
     need: "कृपया रुग्णाचे नाव, मोबाईल नंबर आणि तारीख भरा.", needBooker: "कृपया तुमचे नाव लिहा.",
@@ -142,7 +151,14 @@ function render() {
   seg("#doctor", "doctor", [["any", t("any")], ...CLINIC.doctors.map((d, i) => [String(i), d])]);
   seg("#slot", "slot", [["morning", t("morning")], ["evening", t("evening")]]);
   toggleBooker(); checkDate();
+  if (direct) {
+    $(".send").textContent = t("sendDirect");
+    $("[data-t=privacy]").textContent = lang === "mr"
+      ? "कृपया येथे लक्षणे लिहू नका; डॉक्टर प्रत्यक्ष विचारतील. तुमचा नंबर फक्त अपॉइंटमेंट निश्चित करण्यासाठी वापरला जाईल."
+      : "Please don't write about symptoms here; the doctor will ask in person. Your number is only used to confirm the appointment.";
+  }
 }
+const direct = !!(CLINIC.cloud.url && CLINIC.cloud.key);
 function toggleBooker() { $("#bookerBox").classList.toggle("hidden", new FormData($("#f")).get("forWho") !== "someone"); }
 function checkDate() {
   const v = $("[name=date]").value;
@@ -154,7 +170,7 @@ function checkDate() {
 $("[name=date]").min = todayISO();
 $("#langBtn").onclick = () => { lang = lang === "mr" ? "en" : "mr"; try { localStorage.setItem("book.lang", lang); } catch (e) {} render(); };
 $("#f").addEventListener("change", e => { if (e.target.name === "forWho") toggleBooker(); if (e.target.name === "date") checkDate(); });
-$("#f").onsubmit = e => {
+$("#f").onsubmit = async e => {
   e.preventDefault();
   const f = new FormData(e.target), g = k => (f.get(k) || "").trim();
   $("#err").textContent = "";
@@ -173,7 +189,29 @@ $("#f").onsubmit = e => {
     `${t("msgDoctor")}: ${doc}`,
     `${t("msgWhen")}: ${date}, ${t(g("slot") || "morning")}`,
   ].join("\n");
-  window.open(`https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+  const waUrl = `https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent(msg)}`;
+  if (!direct) { window.open(waUrl, "_blank", "noopener"); return; }
+  // Save the request straight into the clinic's app. The page can add requests but never read them back.
+  const btn = $(".send"); btn.disabled = true; btn.textContent = t("sending");
+  try {
+    const res = await fetch(`${CLINIC.cloud.url}/rest/v1/booking_requests`, {
+      method: "POST",
+      headers: { apikey: CLINIC.cloud.key, Authorization: `Bearer ${CLINIC.cloud.key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({
+        patient_name: g("patient"), phone: g("phone"),
+        booked_by: g("forWho") === "someone" ? g("booker") : null, relation: g("forWho") === "someone" ? g("relation") || null : null,
+        first_visit: g("visited") === "no", doctor: g("doctor") === "any" ? null : +g("doctor"),
+        preferred_date: g("date"), slot: g("slot") || "morning", lang,
+      }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    $("#f").innerHTML = `<div class="thanks"><h2>${esc(t("thanksTitle"))}</h2><p>${esc(t("thanksText"))}</p>
+      <p><a href="" style="color:var(--brand)">${esc(t("another"))}</a></p></div>`;
+    scrollTo(0, 0);
+  } catch (err) {
+    btn.disabled = false; btn.textContent = t("sendDirect");
+    $("#err").innerHTML = `${esc(t("failed"))} <a href="${waUrl}" target="_blank" rel="noopener" style="color:var(--brand)">${esc(t("tryWa"))}</a>`;
+  }
 };
 render();
 </script>

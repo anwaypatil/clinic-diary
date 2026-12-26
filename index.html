@@ -75,6 +75,12 @@
   nav.bottom button { background: none; border: none; padding: 6px 10px; font-size: 13px; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 76px; }
   nav.bottom button .ic { font-size: 20px; }
   nav.bottom button.on { color: var(--brand); font-weight: 650; }
+  nav.bottom button { position: relative; }
+  .badge { position: absolute; top: 2px; right: 18px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; font-weight: 700; }
+  .login { max-width: 380px; margin: 40px auto 0; }
+  .login h2 { margin: 0 0 6px; font-size: 22px; }
+  .err { color: var(--bad); font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .req .who { font-weight: 650; font-size: 17px; }
   .fab { position: fixed; right: 18px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 6; border: none; background: var(--brand); color: #fff;
     border-radius: 999px; padding: 14px 20px; font-size: 16px; font-weight: 650; box-shadow: 0 6px 18px rgba(47,79,107,.35); cursor: pointer; }
 
@@ -143,6 +149,7 @@
 <button class="fab" id="fab"></button>
 <nav class="bottom" id="nav">
   <button data-v="today" class="on"><span class="ic">📋</span><span data-t="navToday"></span></button>
+  <button data-v="requests"><span class="ic">📥</span><span data-t="navRequests"></span><b class="badge" id="reqBadge" hidden></b></button>
   <button data-v="patients"><span class="ic">👥</span><span data-t="navPatients"></span></button>
   <button data-v="settings"><span class="ic">⚙️</span><span data-t="navSettings"></span></button>
 </nav>
@@ -188,6 +195,16 @@ const T = {
     years: "yrs", lastVisit: "Last visit", never: "never", today: "Today", tomorrow: "Tomorrow", yesterday: "Yesterday",
     sev: { min: "minimal", mild: "mild", mod: "moderate", modsev: "moderately severe", sev: "severe" },
     nextVisitReason: "Follow-up",
+    navRequests: "Requests", reqTitle: "Booking requests", reqEmpty: "No new requests.", reqFirst: "First visit", reqReturning: "Has visited before",
+    reqBy: "Requested by", reqPrefers: "Prefers", morning: "Morning", evening: "Evening", anyDoc: "Any doctor", confirm: "Confirm", decline: "Decline",
+    reqKnown: "Matches an existing patient", confirmedTitle: "Appointment confirmed", sendConfirm: "Send confirmation on WhatsApp",
+    sendDecline: "Let them know on WhatsApp", declined: "Request declined", done2: "Done", reqHint: "Requests from the public booking page. Confirming books the appointment.",
+    loginTitle: "Sign in", loginHint: "Enter your email and we'll send you a 6-digit code.", email: "Email", sendCode: "Send code", codeLabel: "Code from your email",
+    verify: "Sign in", codeSent: "Code sent. Check your email.", notStaff: "This email isn't on the clinic's list.", signOut: "Sign out", signedInAs: "Signed in as",
+    tryDemo: "Try the demo instead", account: "Account", syncOk: "Saved", syncPending: "Saving…", syncOff: "Offline · will sync later", loginErr: "That didn't work. Check the code and try again.",
+    confirmMsg: (who, doc, when, time) => `Namaste ${who}, your appointment with ${doc} is confirmed for ${when}${time ? " at " + time : ""}. Please reply if you need to change it.`,
+    confirmMsgFor: (who, pt, doc, when, time) => `Namaste ${who}, ${pt}'s appointment with ${doc} is confirmed for ${when}${time ? " at " + time : ""}. Please reply if you need to change it.`,
+    declineMsg: (who, when) => `Namaste ${who}, sorry, we can't offer a slot on ${when}. Please reply and we'll find another time.`,
   },
   mr: {
     navToday: "आज", navPatients: "रुग्ण", navSettings: "सेटिंग्ज", fab: "+ अपॉइंटमेंट", langBtn: "English",
@@ -224,6 +241,16 @@ const T = {
     years: "वर्षे", lastVisit: "शेवटची भेट", never: "नाही", today: "आज", tomorrow: "उद्या", yesterday: "काल",
     sev: { min: "किमान", mild: "सौम्य", mod: "मध्यम", modsev: "मध्यम-तीव्र", sev: "तीव्र" },
     nextVisitReason: "फॉलो-अप",
+    navRequests: "विनंत्या", reqTitle: "अपॉइंटमेंट विनंत्या", reqEmpty: "नवीन विनंत्या नाहीत.", reqFirst: "पहिली भेट", reqReturning: "आधी आले आहेत",
+    reqBy: "विनंती करणारे", reqPrefers: "पसंती", morning: "सकाळी", evening: "संध्याकाळी", anyDoc: "कोणतेही डॉक्टर", confirm: "निश्चित करा", decline: "नाकारा",
+    reqKnown: "जुन्या रुग्णाशी जुळते", confirmedTitle: "अपॉइंटमेंट निश्चित", sendConfirm: "WhatsApp वर कळवा",
+    sendDecline: "WhatsApp वर कळवा", declined: "विनंती नाकारली", done2: "झाले", reqHint: "सार्वजनिक बुकिंग पानावरून आलेल्या विनंत्या. निश्चित केल्यावर अपॉइंटमेंट बुक होते.",
+    loginTitle: "साइन इन", loginHint: "तुमचा ईमेल लिहा, आम्ही ६ अंकी कोड पाठवू.", email: "ईमेल", sendCode: "कोड पाठवा", codeLabel: "ईमेलमधील कोड",
+    verify: "साइन इन करा", codeSent: "कोड पाठवला. ईमेल पाहा.", notStaff: "हा ईमेल दवाखान्याच्या यादीत नाही.", signOut: "साइन आउट", signedInAs: "साइन इन:",
+    tryDemo: "त्याऐवजी नमुना पाहा", account: "खाते", syncOk: "जतन झाले", syncPending: "जतन होत आहे…", syncOff: "ऑफलाइन · नंतर जतन होईल", loginErr: "जमले नाही. कोड तपासून पुन्हा प्रयत्न करा.",
+    confirmMsg: (who, doc, when, time) => `नमस्कार ${who}, ${doc} यांच्याकडे ${when} रोजी${time ? " " + time + " वाजता" : ""} तुमची अपॉइंटमेंट निश्चित झाली आहे. बदल हवा असल्यास कृपया कळवा.`,
+    confirmMsgFor: (who, pt, doc, when, time) => `नमस्कार ${who}, ${pt} यांची ${doc} यांच्याकडे ${when} रोजी${time ? " " + time + " वाजता" : ""} अपॉइंटमेंट निश्चित झाली आहे. बदल हवा असल्यास कृपया कळवा.`,
+    declineMsg: (who, when) => `नमस्कार ${who}, माफ करा, ${when} रोजी वेळ उपलब्ध नाही. कृपया उत्तर द्या, आपण दुसरी वेळ ठरवू.`,
   },
 };
 const t = k => (T[state.settings.lang] || T.en)[k] ?? T.en[k] ?? k;
@@ -271,12 +298,90 @@ function phqSev(v) { if (v === "" || v == null) return ""; v = +v; const s = t("
 function gadSev(v) { if (v === "" || v == null) return ""; v = +v; const s = t("sev"); return v <= 4 ? s.min : v <= 9 ? s.mild : v <= 14 ? s.mod : s.sev; }
 
 /* ================= data (local for the demo; replaced by a private synced database for real use) ================= */
-const KEY = "clinicdiary.psych.v1";
-let state;
+/* Real use: records live in a private Supabase database that only the listed doctors can read.
+   The publishable key below is meant to be public; the database's access rules do the protecting.
+   Without these values, or with ?demo in the address, the app runs on made-up patients in this browser. */
+const CLOUD = { url: "", key: "" };
+const DEMO_FORCED = /[?&#]demo\b/.test(location.search + location.hash);
+const cloudOn = !!(CLOUD.url && CLOUD.key) && !DEMO_FORCED;
+const KEY = cloudOn ? "clinicdiary.cloud.v1" : "clinicdiary.psych.v1";
+const PREFS = ["lang", "privacy"];                       // per-phone choices
+const SHARED = ["clinic", "doctors", "remindLang", "includeClinic"];  // same for both doctors
+const TABLES = ["patients", "appointments", "visits"];
+let state, sb = null, me = null, staffOk = false, syncState = "ok", saveT = null;
+const snap = { patients: new Map(), appointments: new Map(), visits: new Map(), settings: "" };
+const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));
 const store = {
-  load() { try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return demoData(); },
-  save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} },
+  load() {
+    try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {}
+    return cloudOn ? emptyState() : demoData();
+  },
+  save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (cloudOn && staffOk) { clearTimeout(saveT); syncState = "pending"; showSync(); saveT = setTimeout(cloudSave, 400); }
+  },
 };
+function emptyState() {
+  return { demo: false, settings: { clinic: "Patil Clinic", doctors: ["Dr. S. Patil", "Dr. M. Patil"], lang: "en", remindLang: "mr", includeClinic: false, privacy: false },
+    patients: [], appointments: [], visits: [], requests: [] };
+}
+function takeSnap() {
+  for (const t of TABLES) snap[t] = new Map(state[t].map(r => [r.id, JSON.stringify(r)]));
+  snap.settings = JSON.stringify(pick(state.settings, SHARED));
+}
+// Send only what changed since the last successful sync.
+async function cloudSave() {
+  try {
+    const now = new Date().toISOString();
+    for (const t of TABLES) {
+      const cur = new Map(state[t].map(r => [r.id, JSON.stringify(r)]));
+      const up = [...cur].filter(([id, j]) => snap[t].get(id) !== j).map(([id, j]) => ({ id, data: JSON.parse(j), updated_at: now }));
+      const del = [...snap[t].keys()].filter(id => !cur.has(id));
+      if (up.length) { const { error } = await sb.from(t).upsert(up); if (error) throw error; up.forEach(x => snap[t].set(x.id, JSON.stringify(x.data))); }
+      if (del.length) { const { error } = await sb.from(t).delete().in("id", del); if (error) throw error; del.forEach(id => snap[t].delete(id)); }
+    }
+    const sh = JSON.stringify(pick(state.settings, SHARED));
+    if (sh !== snap.settings) { const { error } = await sb.from("settings").upsert({ id: 1, data: JSON.parse(sh), updated_at: now }); if (error) throw error; snap.settings = sh; }
+    syncState = "ok";
+  } catch (e) {
+    syncState = "off"; clearTimeout(saveT); saveT = setTimeout(cloudSave, 15000);
+  }
+  showSync();
+}
+addEventListener("online", () => { if (cloudOn && staffOk) cloudSave(); });
+async function cloudLoad() {
+  const [p, a, v, st, rq] = await Promise.all([
+    sb.from("patients").select("data"), sb.from("appointments").select("data"), sb.from("visits").select("data"),
+    sb.from("settings").select("data").eq("id", 1).maybeSingle(),
+    sb.from("booking_requests").select("*").eq("status", "new").order("preferred_date"),
+  ]);
+  for (const r of [p, a, v, st, rq]) if (r.error) throw r.error;
+  const local = pick(state.settings || {}, PREFS);
+  state = { demo: false, settings: { ...emptyState().settings, ...(st.data?.data || {}), ...local },
+    patients: p.data.map(x => x.data), appointments: a.data.map(x => x.data), visits: v.data.map(x => x.data), requests: rq.data };
+  takeSnap();
+  if (!st.data) { snap.settings = ""; store.save(); }    // first run: store the clinic's settings
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+// Changes made on the other doctor's phone arrive here.
+function cloudListen() {
+  sb.channel("clinic").on("postgres_changes", { event: "*", schema: "public" }, ({ table, eventType, new: n, old }) => {
+    if (TABLES.includes(table)) {
+      const id = (n && n.id) || (old && old.id), arr = state[table], i = arr.findIndex(r => r.id === id);
+      if (eventType === "DELETE") { if (i >= 0) arr.splice(i, 1); snap[table].delete(id); }
+      else { const j = JSON.stringify(n.data); if (snap[table].get(id) === j) return; if (i >= 0) arr[i] = n.data; else arr.push(n.data); snap[table].set(id, j); }
+    } else if (table === "settings" && n) {
+      state.settings = { ...state.settings, ...n.data }; snap.settings = JSON.stringify(pick(state.settings, SHARED));
+    } else if (table === "booking_requests") {
+      state.requests = state.requests.filter(r => r.id !== ((n && n.id) || (old && old.id)));
+      if (n && n.status === "new") state.requests.push(n);
+      state.requests.sort((a, b) => a.preferred_date.localeCompare(b.preferred_date));
+    } else return;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    render();
+  }).subscribe();
+}
+function showSync() { const el = $("#todayLabel"); if (el && cloudOn && staffOk) el.textContent = fmtDate(todayISO()) + " · " + t(syncState === "ok" ? "syncOk" : syncState === "pending" ? "syncPending" : "syncOff"); }
 function demoData() {
   const d = todayISO();
   const P = o => ({ id: uid(), phone: "", age: "", sex: "", village: "", diagnosis: "", alerts: "", contactName: "", relation: "", contactPhone: "", remindTo: "patient", risk: "", riskNote: "", ...o });
@@ -295,6 +400,11 @@ function demoData() {
   const V = (pi, date, o) => ({ id: uid(), patientId: ps[pi].id, date, type: "follow", informant: "", concerns: "", mse: "", adherence: "", sideEffects: "", phq9: "", gad7: "", meds: [], plan: "", followUp: "", ...o });
   return {
     demo: true,
+    requests: [
+      { id: uid(), created_at: new Date().toISOString(), patient_name: "Neha Joshi", phone: "9800000021", booked_by: "", relation: "", first_visit: true, doctor: null, preferred_date: addDays(d, 2), slot: "morning", lang: "mr", status: "new" },
+      { id: uid(), created_at: new Date().toISOString(), patient_name: "Vikas More", phone: "9800000007", booked_by: "", relation: "", first_visit: false, doctor: 1, preferred_date: addDays(d, 3), slot: "evening", lang: "en", status: "new" },
+      { id: uid(), created_at: new Date().toISOString(), patient_name: "Shalini Gaikwad", phone: "9800000032", booked_by: "Rahul Gaikwad", relation: "Son", first_visit: true, doctor: 0, preferred_date: addDays(d, 4), slot: "morning", lang: "mr", status: "new" },
+    ],
     settings: { clinic: "Patil Clinic", doctors: ["Dr. S. Patil", "Dr. M. Patil"], lang: "en", remindLang: "mr", includeClinic: false, privacy: false },
     patients: ps,
     appointments: [
@@ -344,8 +454,15 @@ function applyStatic() {
 }
 function render() {
   applyStatic();
-  $("#view").innerHTML = { today: vToday, patients: vPatients, settings: vSettings }[view]();
-  $("#fab").style.display = view === "settings" ? "none" : "";
+  const locked = cloudOn && !staffOk;
+  $("#nav").style.display = locked ? "none" : "";
+  $("#privBtn").style.display = locked ? "none" : "";
+  if (locked) { $("#view").innerHTML = vLogin(); $("#fab").style.display = "none"; bindLogin(); return; }
+  $("#view").innerHTML = { today: vToday, requests: vRequests, patients: vPatients, settings: vSettings }[view]();
+  $("#fab").style.display = view === "settings" || view === "requests" ? "none" : "";
+  const n = (state.requests || []).filter(r => r.status === "new").length, b = $("#reqBadge");
+  b.hidden = !n; b.textContent = n;
+  showSync();
 }
 function go(v) { view = v; document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v)); render(); scrollTo(0, 0); }
 $("#nav").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) go(b.dataset.v); });
@@ -439,6 +556,103 @@ function vPatients() {
       <div class="meta" style="text-align:right;font-size:13px;flex-shrink:0">${esc(t("lastVisit"))}<br>${esc(lv ? fmtDate(lv.date) : t("never"))}</div></div>`; }).join("");
 }
 
+/* ================= Requests (from the public booking page) ================= */
+const digits = s => String(s || "").replace(/\D/g, "").slice(-10);
+const matchPatient = r => state.patients.find(p => digits(p.phone) && (digits(p.phone) === digits(r.phone) || digits(p.contactPhone) === digits(r.phone)) && p.name.trim().toLowerCase() === r.patient_name.trim().toLowerCase())
+  || state.patients.find(p => digits(p.phone) && digits(p.phone) === digits(r.phone));
+function vRequests() {
+  const list = (state.requests || []).filter(r => r.status === "new").sort((a, b) => a.preferred_date.localeCompare(b.preferred_date));
+  const docs = state.settings.doctors;
+  let h = `<h3 class="sec" style="margin-top:16px">${esc(t("reqTitle"))}</h3><div class="meta" style="font-size:13px;margin:-4px 0 10px">${esc(t("reqHint"))}</div>`;
+  if (!list.length) return h + `<div class="empty">${esc(t("reqEmpty"))}</div>`;
+  return h + list.map(r => {
+    const known = matchPatient(r);
+    const who = state.settings.privacy ? initials(r.patient_name) : r.patient_name;
+    return `<div class="card req">
+      <div class="who">${esc(who)}</div>
+      <div class="meta">${esc(r.phone)}${r.booked_by ? ` · ${esc(t("reqBy"))}: ${esc(r.booked_by)}${r.relation ? " (" + esc(r.relation) + ")" : ""}` : ""}</div>
+      <div style="margin-top:6px"><b>${esc(t("reqPrefers"))}:</b> ${esc(dayName(r.preferred_date))}, ${esc(t(r.slot))} · ${esc(r.doctor == null ? t("anyDoc") : docs[r.doctor] || t("anyDoc"))}</div>
+      <span class="tag ${r.first_visit ? "t-new" : "t-follow"}">${esc(t(r.first_visit ? "reqFirst" : "reqReturning"))}</span>${known ? `<span class="tag s-done">${esc(t("reqKnown"))}</span>` : ""}
+      <div class="actions"><button class="btn small" onclick="confirmRequest('${r.id}')">${esc(t("confirm"))}</button>
+      <button class="btn small ghost" onclick="declineRequest('${r.id}')">${esc(t("decline"))}</button></div></div>`;
+  }).join("");
+}
+async function setRequest(id, patch) {
+  const r = state.requests.find(x => x.id === id); if (!r) return;
+  Object.assign(r, patch);
+  if (cloudOn) { const { error } = await sb.from("booking_requests").update(patch).eq("id", id); if (error) { toast(t("syncOff")); return; } }
+  store.save(); render();
+}
+function confirmRequest(id) {
+  const r = state.requests.find(x => x.id === id); if (!r) return;
+  const known = matchPatient(r);
+  openBook(known ? known.id : null, r.preferred_date, r.first_visit ? "new" : "follow", r);
+}
+function waLink(phone, text) { return `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`; }
+function requestConfirmed(r, a) {
+  setRequest(r.id, { status: "confirmed", appointment_id: a.id });
+  const L = T[state.settings.remindLang || "mr"], doc = state.settings.doctors[a.doctor || 0] || state.settings.doctors[0];
+  const when = fmtDate(a.date, state.settings.remindLang || "mr"), time = a.time ? fmtTime(a.time) : "";
+  const msg = r.booked_by ? L.confirmMsgFor(r.booked_by, r.patient_name, doc, when, time) : L.confirmMsg(r.patient_name, doc, when, time);
+  openSheet(head(t("confirmedTitle")) + `<p>${esc(r.patient_name)} · ${esc(dayName(a.date))}${a.time ? " " + esc(fmtTime(a.time)) : ""}</p>
+    <div class="card" style="font-size:15px">${esc(msg)}</div>
+    <div class="actions"><a class="btn wa" href="${waLink(r.phone, msg)}" target="_blank" rel="noopener" onclick="closeSheet()">${esc(t("sendConfirm"))}</a>
+    <button class="btn ghost" onclick="closeSheet()">${esc(t("done2"))}</button></div>`);
+}
+function declineRequest(id) {
+  const r = state.requests.find(x => x.id === id); if (!r) return;
+  const L = T[state.settings.remindLang || "mr"];
+  const msg = L.declineMsg(r.booked_by || r.patient_name, fmtDate(r.preferred_date, state.settings.remindLang || "mr"));
+  setRequest(id, { status: "declined" });
+  openSheet(head(t("declined")) + `<div class="card" style="font-size:15px">${esc(msg)}</div>
+    <div class="actions"><a class="btn wa" href="${waLink(r.phone, msg)}" target="_blank" rel="noopener" onclick="closeSheet()">${esc(t("sendDecline"))}</a>
+    <button class="btn ghost" onclick="closeSheet()">${esc(t("done2"))}</button></div>`);
+}
+
+/* ================= Sign in (real use only) ================= */
+let loginStep = "email", loginEmail = "", loginMsg = "";
+function vLogin() {
+  return `<div class="card login">
+    <h2>${esc(t("loginTitle"))}</h2>
+    <div class="meta">${esc(loginStep === "email" ? t("loginHint") : t("codeSent"))}</div>
+    <form id="lf">
+      ${loginStep === "email"
+        ? `<label class="f">${esc(t("email"))}</label><input type="text" name="email" inputmode="email" autocomplete="email" value="${esc(loginEmail)}" required>`
+        : `<label class="f">${esc(t("codeLabel"))}</label><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required>`}
+      <div class="err" id="lerr">${esc(loginMsg)}</div>
+      <button class="btn full" type="submit" style="margin-top:6px">${esc(loginStep === "email" ? t("sendCode") : t("verify"))}</button>
+    </form>
+    <p class="meta" style="font-size:13px;margin-top:14px"><a href="?demo">${esc(t("tryDemo"))}</a></p></div>`;
+}
+function bindLogin() {
+  const f = $("#lf"); if (!f) return;
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const btn = f.querySelector("button"); btn.disabled = true; loginMsg = "";
+    try {
+      if (loginStep === "email") {
+        loginEmail = new FormData(f).get("email").trim();
+        const { error } = await sb.auth.signInWithOtp({ email: loginEmail, options: { shouldCreateUser: true } });
+        if (error) throw error;
+        loginStep = "code";
+      } else {
+        const { data, error } = await sb.auth.verifyOtp({ email: loginEmail, token: new FormData(f).get("code").trim(), type: "email" });
+        if (error) throw error;
+        me = data.user; await afterLogin(); return;
+      }
+    } catch (err) { loginMsg = loginStep === "code" ? t("loginErr") : (err.message || t("loginErr")); }
+    render();
+  };
+}
+async function afterLogin() {
+  const { data: ok } = await sb.rpc("is_staff");
+  if (!ok) { await sb.auth.signOut(); me = null; loginStep = "email"; loginMsg = t("notStaff"); render(); return; }
+  staffOk = true;
+  try { await cloudLoad(); } catch (e) { syncState = "off"; }
+  cloudListen(); render();
+}
+async function signOut() { await sb.auth.signOut(); try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
+
 /* ================= Settings ================= */
 function vSettings() {
   const s = state.settings;
@@ -461,6 +675,9 @@ function vSettings() {
     <div class="actions"><a class="btn ghost" href="book.html" target="_blank" rel="noopener">${esc(t("openPage"))}</a>
     <button class="btn wa" onclick="shareBooking()">${esc(t("sharePage"))}</button></div>
   </div>
+  ${cloudOn && me ? `<h3 class="sec">${esc(t("account"))}</h3>
+  <div class="card" style="margin-top:0"><div class="meta">${esc(t("signedInAs"))} ${esc(me.email)}</div>
+    <div class="actions"><button class="btn ghost" onclick="signOut()">${esc(t("signOut"))}</button></div></div>` : ""}
   <h3 class="sec">${esc(t("data"))}</h3>
   <div class="card actions" style="margin-top:0">
     <button class="btn ghost" onclick="exportData()">${esc(t("exportBtn"))}</button>
@@ -571,25 +788,27 @@ function openPatientForm(id) {
 }
 
 /* --- booking --- */
-function openBook(pid, date, type) {
+function openBook(pid, date, type, req) {
   let chosen = pid || null;
   const docs = state.settings.doctors;
   const lastDoc = id => { const a = state.appointments.filter(x => x.patientId === id).sort((a, b) => a.date.localeCompare(b.date)).pop(); return a ? a.doctor || 0 : 0; };
   const draw = () => {
     const p = chosen && pById(chosen);
     const defType = type || (p && visitsOf(p.id).length ? "follow" : "new");
-    const defDoc = docFilter >= 0 ? docFilter : p ? lastDoc(p.id) : 0;
+    const defDoc = req && req.doctor != null ? req.doctor : docFilter >= 0 ? docFilter : p ? lastDoc(p.id) : 0;
+    const fromReq = req ? { name: req.patient_name, phone: req.booked_by ? "" : req.phone, contactName: req.booked_by || "", relation: req.relation || "", contactPhone: req.booked_by ? req.phone : "", remindTo: req.booked_by ? "contact" : "patient" } : {};
     openSheet(head(t("newAppt")) + `<form id="bf">
       <label class="f" style="margin-top:0">${esc(t("patient"))}</label>
       ${p ? `<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin:0"><div><b>${esc(p.name)}</b><div class="meta">${esc(p.phone || "")}</div></div>
           ${pid ? "" : `<button type="button" class="btn small ghost" onclick="window._unpick()">✕</button>`}</div>`
         : `<input type="text" id="pqf" placeholder="${esc(t("searchPatient"))}" autocomplete="off"><div class="pick" id="pl"></div>
-           <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--brand)">${esc(t("orNew"))}</summary>${patientFields()}</details>`}
+           <details style="margin-top:10px" ${req ? "open" : ""}><summary style="cursor:pointer;color:var(--brand)">${esc(t("orNew"))}</summary>${patientFields(fromReq)}</details>`}
       <label class="f">${esc(t("type"))}</label>${seg("type", [["new", t("new")], ["follow", t("follow")], ["therapy", t("therapy")]], defType)}
       ${docs.filter(Boolean).length > 1 ? `<label class="f">${esc(t("doctor"))}</label>${seg("doctor", docs.map((d, i) => [String(i), d]).filter(x => x[1]), String(defDoc))}` : ""}
       <div class="two"><div><label class="f">${esc(t("date"))}</label><input type="date" name="date" value="${date || (day < todayISO() ? todayISO() : day)}" required></div>
       <div><label class="f">${esc(t("time"))}</label><input type="time" name="time" step="900"></div></div>
       <div class="meta" style="font-size:13px;margin-top:4px">${esc(t("timeHint"))}</div>
+      ${req ? `<div class="meta" style="font-size:13px;margin-top:4px">${esc(t("reqPrefers"))}: ${esc(t(req.slot))}</div>` : ""}
       <label class="f">${esc(t("reason"))}</label><input type="text" name="reason">
       <div style="margin-top:16px"><button class="btn full" type="submit">${esc(t("save"))}</button></div></form>`, draw);
     window._unpick = () => { chosen = null; draw(); };
@@ -612,7 +831,9 @@ function openBook(pid, date, type) {
       const a = { id: uid(), patientId, date: f.get("date"), time: f.get("time") || "", type: f.get("type") || "follow", doctor: +(f.get("doctor") || defDoc),
         reason: (f.get("reason") || "").trim(), status: f.get("date") === todayISO() && !f.get("time") ? "waiting" : "booked", remindedAt: "" };
       state.appointments.push(a);
-      store.save(); day = a.date; closeSheet(); go("today"); toast(t("saved"));
+      store.save(); day = a.date;
+      if (req) { go("requests"); requestConfirmed(req, a); return; }
+      closeSheet(); go("today"); toast(t("saved"));
     };
   };
   draw();
@@ -664,8 +885,19 @@ function openVisit(pid, apptId) {
 }
 
 /* ================= start ================= */
-state = store.load();
-render();
+async function boot() {
+  state = store.load();
+  if (!state.requests) state.requests = [];
+  if (!cloudOn) { render(); return; }
+  render();                                              // shows sign-in while we check
+  await new Promise((ok, fail) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"; s.onload = ok; s.onerror = fail; document.head.appendChild(s); })
+    .catch(() => { loginMsg = t("syncOff"); render(); });
+  if (!window.supabase) return;
+  sb = window.supabase.createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  const { data } = await sb.auth.getSession();
+  if (data.session) { me = data.session.user; await afterLogin(); }
+}
+boot();
 </script>
 </body>
 </html>
